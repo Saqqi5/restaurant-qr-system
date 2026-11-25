@@ -3,13 +3,17 @@
 // sees just their own currency — no PKR reference line. If the rate lookup
 // fails, it stays PKR. The actual charge is always PKR (until international
 // cards are added — the payable amount is a separate matter).
+// `period` is "monthly" (default) or "annual": it only changes the suffix
+// ("/month" vs "/year", "/mo" vs "/yr") — the caller passes the right
+// amount for the period (monthly price or annual price).
 import { useEffect, useState } from "react";
 import {
   detectVisitorCurrency, getExchangeRates, convertPkr, formatMoney,
 } from "../utils/geoPricing";
 
-export default function PlanPrice({ pkr, variant }) {
+export default function PlanPrice({ pkr, variant, period = "monthly" }) {
   const [converted, setConverted] = useState(null); // { currency, amount } | null
+  const annual = period === "annual";
 
   useEffect(() => {
     const currency = detectVisitorCurrency();
@@ -26,12 +30,12 @@ export default function PlanPrice({ pkr, variant }) {
   if (!converted) {
     // PKR (or rates not ready / failed): exactly the old display.
     if (variant === "settings") {
-      return <>{formatMoney(pkr, "PKR")}/mo</>;
+      return <>{formatMoney(pkr, "PKR")}{annual ? "/yr" : "/mo"}</>;
     }
     if (variant === "getstarted") {
       return (
         <span className="gs-plan-price">
-          {formatMoney(pkr, "PKR")}<small>/month</small>
+          {formatMoney(pkr, "PKR")}<small>{annual ? "/year" : "/month"}</small>
         </span>
       );
     }
@@ -46,7 +50,7 @@ export default function PlanPrice({ pkr, variant }) {
   if (variant === "settings") {
     return (
       <>
-        {formatMoney(converted.amount, converted.currency)}/mo
+        {formatMoney(converted.amount, converted.currency)}{annual ? "/yr" : "/mo"}
       </>
     );
   }
@@ -55,7 +59,7 @@ export default function PlanPrice({ pkr, variant }) {
     return (
       <>
         <span className="gs-plan-price">
-          {formatMoney(converted.amount, converted.currency)}<small>/month</small>
+          {formatMoney(converted.amount, converted.currency)}<small>{annual ? "/year" : "/month"}</small>
         </span>
       </>
     );

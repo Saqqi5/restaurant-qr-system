@@ -24,6 +24,14 @@ export const DEFAULT_MENU_LIMITS = { basic: 20, standard: 50, premium: 0 };
 export const DEFAULT_PLAN_PRICES = { basic: 5000, standard: 8000, premium: 12000 };
 export const DEFAULT_BACKUP_DAYS = { basic: 30, standard: 90, premium: 365 };
 
+// ── Annual billing (his 2026-11-25 decision) ─────────────────────────────
+// Pay for 12 months once a year, at 10% off the 12-month total.
+// Annual prices (PKR/year): Basic 54,000 / Standard 86,400 / Premium
+// 129,600. A paid period lasts 30 days on monthly billing, 365 days on
+// annual billing (see paidExpiryDateFrom below).
+export const ANNUAL_DISCOUNT_PCT = 10;
+export const ANNUAL_PERIOD_DAYS = 365;
+
 // Legacy values ("saas"/"standalone"/"unlimited") predate tiers.
 export function normalizePlan(plan) {
   if (plan === "unlimited") return "premium";
@@ -54,6 +62,39 @@ export function getPlanPrice(plan, overrides) {
     : PLANS[key].defaultPrice;
   const n = Number(raw);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : PLANS[key].defaultPrice;
+}
+
+// Annual price (PKR/year) for a plan — the monthly price x 12, minus the
+// annual discount. Uses the same monthly price overrides as getPlanPrice,
+// so a super-admin price change flows into the annual price too.
+export function getAnnualPrice(plan, overrides) {
+  const monthly = getPlanPrice(plan, overrides);
+  return Math.round((monthly * 12 * (100 - ANNUAL_DISCOUNT_PCT)) / 100);
+}
+
+// What a customer saves in a year by paying annually instead of monthly
+// (PKR). Shown on the pricing cards next to the annual price.
+export function getAnnualSavings(plan, overrides) {
+  return getPlanPrice(plan, overrides) * 12 - getAnnualPrice(plan, overrides);
+}
+
+// Price for a billing period: "monthly" -> monthly price, "annual" ->
+// annual price. Anything else falls back to monthly.
+export function getPlanPriceForPeriod(plan, billingPeriod, overrides) {
+  return billingPeriod === "annual"
+    ? getAnnualPrice(plan, overrides)
+    : getPlanPrice(plan, overrides);
+}
+
+// "/month" or "/year" — the suffix shown after a price for a period.
+export function getBillingPeriodLabel(billingPeriod) {
+  return billingPeriod === "annual" ? "/year" : "/month";
+}
+
+// "monthly" or "annual" — normalises a period value from a URL param or
+// a stored record; anything unknown falls back to monthly.
+export function normalizeBillingPeriod(period) {
+  return period === "annual" ? "annual" : "monthly";
 }
 
 // Menu-item cap for a plan. overrides: { basic_menu, standard_menu,
@@ -225,8 +266,10 @@ export function getBackupLabel(plan, overrides) {
 // expiry the login is blocked until the administrator continues the plan
 // (one click, +30 days — a paid month). A restaurant with no
 // plan_expires_at (older data) never expires.
-// Paid periods (Continue, verified plan payment) are always 30 days —
-// they must NOT follow TRIAL_DAYS.
+// Paid periods (Continue, verified plan payment) are 30 days on monthly
+// billing and 365 days on annual billing — they must NOT follow
+// TRIAL_DAYS. Continue always extends by 30 days (a manual top-up);
+// a verified plan payment follows the payment's billing period.
 export const TRIAL_DAYS = 7;
 export const PAID_PERIOD_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -247,9 +290,10 @@ export function expiryDateFrom(date) {
   return new Date(base + TRIAL_DAYS * DAY_MS);
 }
 
-export function paidExpiryDateFrom(date) {
+export function paidExpiryDateFrom(date, billingPeriod) {
   const base = date instanceof Date ? date.getTime() : Date.now();
-  return new Date(base + PAID_PERIOD_DAYS * DAY_MS);
+  const days = billingPeriod === "annual" ? ANNUAL_PERIOD_DAYS : PAID_PERIOD_DAYS;
+  return new Date(base + days * DAY_MS);
 }
 
 function toDate(v) {

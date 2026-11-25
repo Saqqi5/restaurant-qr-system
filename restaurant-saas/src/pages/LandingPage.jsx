@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getDocs } from "firebase/firestore";
 import { getDemoRestaurants, menuCol, sortMenuItems } from "../config/db";
+import { getAnnualSavings, getPlanPriceForPeriod } from "../config/plans";
 import { formatPrice } from "../utils/currency";
 import PlanPrice from "../components/PlanPrice";
 import PlanFeatures, { PlanLimitsLine, SharedFeaturesStrip } from "../components/PlanFeatures";
@@ -18,6 +19,9 @@ export default function LandingPage() {
   const [demos, setDemos] = useState({});
   const [liveRestaurants, setLiveRestaurants] = useState(null);
   const [selectedPlan, setSelectedPlan] = useState(null);
+  // Monthly / annual billing (his 2026-11-25 decision): annual is the
+  // 12-month total at 10% off. The choice carries into Get Started.
+  const [billingPeriod, setBillingPeriod] = useState("monthly");
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
     let cancelled = false;
@@ -184,6 +188,23 @@ export default function LandingPage() {
       <section id="pricing" className="pricing">
         <p className="section-label">Simple Pricing</p>
         <h2 className="section-title">Choose your plan</h2>
+        {/* Monthly / annual toggle — annual is 10% off the 12-month total */}
+        <div className="billing-toggle" role="group" aria-label="Billing period">
+          <button
+            type="button"
+            className={billingPeriod === "monthly" ? "active" : ""}
+            onClick={() => setBillingPeriod("monthly")}
+          >
+            Monthly
+          </button>
+          <button
+            type="button"
+            className={billingPeriod === "annual" ? "active" : ""}
+            onClick={() => setBillingPeriod("annual")}
+          >
+            Annual <span className="billing-save-badge">Save 10%</span>
+          </button>
+        </div>
         <SharedFeaturesStrip variant="landing" />
         <div className="pricing-grid">
           {PLANS.map((plan, i) => {
@@ -200,9 +221,12 @@ export default function LandingPage() {
               {plan.featured && <div className="pricing-badge">MOST POPULAR</div>}
               <div className="pricing-plan">{plan.name}</div>
               <div className="pricing-price">
-                <PlanPrice pkr={plan.pricePkr} variant="landing" />
+                <PlanPrice pkr={getPlanPriceForPeriod(plan.key, billingPeriod, null)} variant="landing" period={billingPeriod} />
               </div>
-              <div className="pricing-period">per month</div>
+              <div className="pricing-period">{billingPeriod === "annual" ? "per year" : "per month"}</div>
+              {billingPeriod === "annual" && (
+                <div className="pricing-save">Save Rs. {getAnnualSavings(plan.key, null).toLocaleString("en-US")} a year</div>
+              )}
               <PlanLimitsLine plan={plan.key} variant="landing" />
               <p className="pricing-desc">{plan.desc}</p>
               <PlanFeatures plan={plan.key} variant="landing" />
@@ -212,7 +236,7 @@ export default function LandingPage() {
               </div>
               {selected && (
                 <Link
-                  to={`/get-started?plan=${plan.key}`}
+                  to={`/get-started?plan=${plan.key}&period=${billingPeriod}`}
                   className="btn-pricing-continue"
                   onClick={(e) => e.stopPropagation()}
                 >

@@ -303,7 +303,7 @@ export default function SuperAdminDashboard() {
                 <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
                   <strong>{r.restaurantName}</strong>
                   <span>
-                    {getPlanLabel(r.plan)} plan — <strong>Rs. {r.amount?.toLocaleString?.() || r.amount}/month</strong>
+                    {getPlanLabel(r.plan)} plan — <strong>Rs. {r.amount?.toLocaleString?.() || r.amount}{r.billing_period === "annual" ? "/year" : "/month"}</strong>
                   </span>
                 </div>
                 <div className="form-hint" style={{ marginBottom: 10 }}>
@@ -331,7 +331,7 @@ export default function SuperAdminDashboard() {
                 <h3 style={{ fontSize: 14, margin: "16px 0 8px" }}>Recent</h3>
                 {done.map((r) => (
                   <div key={r.id} className="form-hint" style={{ padding: "6px 0", borderBottom: "1px solid var(--color-border)" }}>
-                    {r.status === "created" ? "✅" : "❌"} {r.restaurantName} — {getPlanLabel(r.plan)} plan, Rs. {r.amount?.toLocaleString?.() || r.amount}/month
+                    {r.status === "created" ? "✅" : "❌"} {r.restaurantName} — {getPlanLabel(r.plan)} plan, Rs. {r.amount?.toLocaleString?.() || r.amount}{r.billing_period === "annual" ? "/year" : "/month"}
                   </div>
                 ))}
               </>
@@ -381,7 +381,7 @@ export default function SuperAdminDashboard() {
                 <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
                   <strong>{p.restaurantName || p.restaurantId}</strong>
                   <span>
-                    {getPlanLabel(p.plan)} plan — <strong>Rs. {p.amount?.toLocaleString?.() || p.amount}</strong> ({p.method})
+                    {getPlanLabel(p.plan)} plan — <strong>Rs. {p.amount?.toLocaleString?.() || p.amount}{p.billing_period === "annual" ? "/year" : "/month"}</strong> ({p.method})
                   </span>
                 </div>
                 <div className="form-hint" style={{ marginBottom: 10 }}>
@@ -399,7 +399,7 @@ export default function SuperAdminDashboard() {
                   </button>
                 </div>
                 <p className="form-hint" style={{ marginTop: 8 }}>
-                  Verifying switches the restaurant to the {getPlanLabel(p.plan)} plan and starts a fresh 30-day period.
+                  Verifying switches the restaurant to the {getPlanLabel(p.plan)} plan and starts a fresh {p.billing_period === "annual" ? "1-year" : "30-day"} period.
                 </p>
               </div>
             ))}
@@ -408,7 +408,7 @@ export default function SuperAdminDashboard() {
                 <h3 style={{ fontSize: 14, margin: "16px 0 8px" }}>Recent decisions</h3>
                 {decided.map((p) => (
                   <div key={p.id} className="form-hint" style={{ padding: "6px 0", borderBottom: "1px solid var(--color-border)" }}>
-                    {p.status === "verified" ? "✅" : "❌"} {p.restaurantName || p.restaurantId} — {getPlanLabel(p.plan)} plan, Rs. {p.amount?.toLocaleString?.() || p.amount}
+                    {p.status === "verified" ? "✅" : "❌"} {p.restaurantName || p.restaurantId} — {getPlanLabel(p.plan)} plan, Rs. {p.amount?.toLocaleString?.() || p.amount}{p.billing_period === "annual" ? "/year" : "/month"}
                   </div>
                 ))}
               </>

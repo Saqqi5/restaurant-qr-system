@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { useTenant } from "../contexts/TenantContext";
 import { updateRestaurant, getRestaurant, subscribeToMenu, sortCategories, subscribeToPlatformSettings, createPlanPayment, subscribeToRestaurantPlanPayments, logSettingsChange } from "../config/db";
-import { getPlanLimit, getPlanLabel, normalizePlan, getPlanPrice, getStaffLimit, getMenuItemLimit, getBackupLabel, PLANS, DOMAIN_CHARGE_PKR_PER_YEAR, canUseDelivery } from "../config/plans";
+import { getPlanLimit, getPlanLabel, normalizePlan, getPlanPriceForPeriod, getStaffLimit, getMenuItemLimit, getBackupLabel, PLANS, DOMAIN_CHARGE_PKR_PER_YEAR, canUseDelivery } from "../config/plans";
 import { buildDeliveryUrl } from "../config/tenantResolver";
 import { downscaleImage } from "../utils/image";
 import AdminLayout from "../components/admin/AdminLayout";
@@ -803,6 +803,9 @@ function PlanUpgradeSection({ restaurantId, restaurantName, currentPlan, platfor
   const [selectedPlan, setSelectedPlan] = useState(
     currentPlan === "basic" ? "standard" : currentPlan === "standard" ? "premium" : "standard"
   );
+  // Monthly / annual billing (his 2026-11-25 decision): annual is the
+  // 12-month total at 10% off, and activates the plan for 365 days.
+  const [billingPeriod, setBillingPeriod] = useState("monthly");
   const [selectedMethod, setSelectedMethod] = useState("easypaisa");
   const [proofFile, setProofFile] = useState(null);
   const [proofPreview, setProofPreview] = useState(null);
@@ -842,7 +845,9 @@ function PlanUpgradeSection({ restaurantId, restaurantName, currentPlan, platfor
   const pendingPayment = planPayments.find((p) => p.status === "pending");
   const lastPayment = planPayments[0];
   const currentLabel = getPlanLabel(currentPlan);
-  const price = getPlanPrice(selectedPlan, platformSettings);
+  // The amount for the chosen billing period — monthly price, or the
+  // annual price (12 months at 10% off).
+  const price = getPlanPriceForPeriod(selectedPlan, billingPeriod, platformSettings);
 
   function handleProofChange(e) {
     const file = e.target.files[0];
@@ -886,6 +891,7 @@ function PlanUpgradeSection({ restaurantId, restaurantName, currentPlan, platfor
         restaurantId,
         restaurantName,
         plan: selectedPlan,
+        billing_period: billingPeriod,
         amount: price,
         method: activeMethodKey,
         proofImage,
@@ -914,7 +920,7 @@ function PlanUpgradeSection({ restaurantId, restaurantName, currentPlan, platfor
         <p className="form-hint" style={{ marginBottom: 16 }}>
           You are on the <strong>{currentLabel}</strong> plan — {limitsLine(currentPlan)}.
           Pick a plan, pay the SAQLYN account below and upload the payment
-          screenshot. The administrator verifies it and your plan activates for 30 days.
+          screenshot. The administrator verifies it and your plan activates for {billingPeriod === "annual" ? "1 year" : "30 days"}.
         </p>
 
         {success && !pendingPayment && (
@@ -925,8 +931,8 @@ function PlanUpgradeSection({ restaurantId, restaurantName, currentPlan, platfor
           <div style={{ marginBottom: 16 }}>
             <div className="success-banner" style={{ background: "rgba(32,201,151,0.12)", color: "var(--color-text)" }}>
               ⏳ Your <strong>{getPlanLabel(pendingPayment.plan)}</strong> plan payment
-              (Rs. {pendingPayment.amount?.toLocaleString?.() || pendingPayment.amount}) is awaiting
-              verification by the administrator. Once verified, your plan activates for 30 days.
+              (Rs. {pendingPayment.amount?.toLocaleString?.() || pendingPayment.amount}{pendingPayment.billing_period === "annual" ? "/year" : "/month"}) is awaiting
+              verification by the administrator. Once verified, your plan activates for {pendingPayment.billing_period === "annual" ? "1 year" : "30 days"}.
             </div>
             {pendingPayment.proofImage && (
               <img src={pendingPayment.proofImage} alt="Payment proof" style={{ maxWidth: "100%", maxHeight: 220, objectFit: "contain", borderRadius: 8, marginTop: 10 }} />
@@ -945,6 +951,24 @@ function PlanUpgradeSection({ restaurantId, restaurantName, currentPlan, platfor
           <form onSubmit={handleSubmit}>
             {error && <div className="error-banner">{error}</div>}
 
+            {/* Monthly / annual toggle — annual is 10% off the 12-month total */}
+            <div className="billing-toggle" role="group" aria-label="Billing period">
+              <button
+                type="button"
+                className={billingPeriod === "monthly" ? "active" : ""}
+                onClick={() => setBillingPeriod("monthly")}
+              >
+                Monthly
+              </button>
+              <button
+                type="button"
+                className={billingPeriod === "annual" ? "active" : ""}
+                onClick={() => setBillingPeriod("annual")}
+              >
+                Annual <span className="billing-save-badge">Save 10%</span>
+              </button>
+            </div>
+
             <div className="plan-cards">
               {Object.values(PLANS).map((p) => {
                 const isCurrent = p.key === currentPlan;
@@ -958,7 +982,7 @@ function PlanUpgradeSection({ restaurantId, restaurantName, currentPlan, platfor
                     <div className="plan-card-name">
                       {p.label}{isCurrent ? " — current" : ""}
                     </div>
-                    <div className="plan-card-price"><PlanPrice pkr={getPlanPrice(p.key, platformSettings)} variant="settings" /></div>
+                    <div className="plan-card-price"><PlanPrice pkr={getPlanPriceForPeriod(p.key, billingPeriod, platformSettings)} variant="settings" period={billingPeriod} /></div>
                     <div className="plan-card-limits">{limitsLine(p.key)}</div>
                   </div>
                 );
@@ -969,7 +993,7 @@ function PlanUpgradeSection({ restaurantId, restaurantName, currentPlan, platfor
               <>
                 <p className="form-hint" style={{ marginBottom: 12 }}>
                   Send <strong>Rs. {price.toLocaleString()}</strong> for the{" "}
-                  <strong>{getPlanLabel(selectedPlan)}</strong> plan using any method below,
+                  <strong>{getPlanLabel(selectedPlan)}</strong> plan ({billingPeriod === "annual" ? "annual — one payment for a full year" : "monthly"}) using any method below,
                   then upload the screenshot.
                 </p>
 

@@ -815,10 +815,11 @@ export function subscribeToRestaurantPayments(restaurantId, callback) {
 // An owner picks a plan in Settings, pays the platform's account
 // (EasyPaisa/JazzCash/Bank) and uploads the proof screenshot. The super
 // admin verifies it — and only then the plan activates: the restaurant's
-// plan switches and a fresh 30-day period starts (plan_expires_at = now +
-// 30 days), which also unblocks an expired login. Same proof flow as the
-// food payments, but the money goes to SAQLYN (the platform), not to the
-// restaurant's own customers.
+// plan switches and a fresh period starts (plan_expires_at = now +
+// 30 days on monthly billing, now + 365 days on annual billing), which
+// also unblocks an expired login. Same proof flow as the food payments,
+// but the money goes to SAQLYN (the platform), not to the restaurant's
+// own customers.
 export async function createPlanPayment(data) {
   const ref = doc(planPaymentsCol());
   const payment = {
@@ -826,6 +827,9 @@ export async function createPlanPayment(data) {
     restaurantId: data.restaurantId,
     restaurantName: data.restaurantName || "",
     plan: data.plan || "standard",
+    // "monthly" (default) or "annual" — the period the customer paid for.
+    // Verification sets the expiry from it: 30 days monthly, 365 annual.
+    billing_period: data.billing_period || "monthly",
     amount: parseFloat(data.amount),
     method: data.method || "easypaisa",
     status: "pending",
@@ -847,7 +851,9 @@ export async function verifyPlanPayment(payment) {
   });
   await updateDoc(restaurantDoc(payment.restaurantId), {
     plan: payment.plan,
-    plan_expires_at: Timestamp.fromDate(paidExpiryDateFrom(new Date())),
+    // Monthly pays for 30 days, annual for 365 — from the payment's
+    // billing period (older payments have none, so they stay 30 days).
+    plan_expires_at: Timestamp.fromDate(paidExpiryDateFrom(new Date(), payment.billing_period)),
     updated_at: serverTimestamp(),
   });
 }
@@ -869,6 +875,11 @@ export async function createSignupRequest(data) {
   const request = {
     id: ref.id,
     plan: data.plan,
+    // "monthly" (default) or "annual" — the billing period the prospect
+    // picked. The amount is that period's price (monthly price, or the
+    // annual price at 10% off). Older requests have no billing_period
+    // and are treated as monthly.
+    billing_period: data.billing_period || "monthly",
     amount: data.amount,
     restaurantName: data.restaurantName,
     ownerName: data.ownerName,

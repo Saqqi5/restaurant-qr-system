@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   PLANS,
-  getPlanPrice,
+  getPlanPriceForPeriod,
+  getBillingPeriodLabel,
+  normalizeBillingPeriod,
   getPlanLimit,
   TRIAL_DAYS,
   normalizePlan,
@@ -18,8 +20,9 @@ import SiteDrawer from "../components/SiteDrawer";
 // request lands in Firestore (`signup_requests`) for the super admin.
 // Payment is NOT taken here: there is no payment gateway. EVERY plan
 // starts with a 7-day free trial at setup; after the trial the plan
-// continues at the monthly price (paid via EasyPaisa / JazzCash / bank
-// transfer, details shared on WhatsApp).
+// continues at the chosen billing period's price — monthly, or annual
+// (12 months at 10% off) — paid via EasyPaisa / JazzCash / bank
+// transfer, details shared on WhatsApp.
 const TELEGRAM = "https://t.me/Saqlyndigital";
 const CUISINES = ["Desi / Pakistani", "BBQ & Grill", "Fast Food", "Italian", "Chinese", "Cafe & Desserts", "Other"];
 const PLAN_ORDER = ["basic", "standard", "premium"];
@@ -34,6 +37,12 @@ export default function GetStarted() {
   const initialPlan = normalizePlan(searchParams.get("plan") || "standard");
   const [step, setStep] = useState("plan"); // plan | details | review | done
   const [plan, setPlan] = useState(initialPlan);
+  // Monthly / annual billing (his 2026-11-25 decision): annual is the
+  // 12-month total at 10% off. Preselected from the landing page
+  // (?period=annual) or from the toggle below; it flows into the price,
+  // the review, the Telegram message and the signup request.
+  const initialPeriod = normalizeBillingPeriod(searchParams.get("period") || "monthly");
+  const [billingPeriod, setBillingPeriod] = useState(initialPeriod);
   const [form, setForm] = useState({
     restaurantName: "",
     ownerName: "",
@@ -49,7 +58,11 @@ export default function GetStarted() {
   const [requestId, setRequestId] = useState(null);
 
   const limit = getPlanLimit(plan, null);
-  const price = getPlanPrice(plan, null);
+  // The amount for the chosen billing period — monthly price, or the
+  // annual price (12 months at 10% off). This is what the customer pays
+  // after the trial, and what lands in the signup request.
+  const price = getPlanPriceForPeriod(plan, billingPeriod, null);
+  const periodLabel = getBillingPeriodLabel(billingPeriod);
 
   function setField(key, value) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -82,6 +95,7 @@ export default function GetStarted() {
     try {
       const ref = await createSignupRequest({
         plan,
+        billing_period: billingPeriod,
         amount: price,
         restaurantName: form.restaurantName.trim(),
         ownerName: form.ownerName.trim(),
@@ -103,7 +117,7 @@ export default function GetStarted() {
     }
   }
 
-  const telegramText = `Hi! I want SAQLYN for my restaurant.\nPlan: ${PLANS[plan].label} (${formatRs(price)}/month)\nRestaurant: ${form.restaurantName.trim() || "-"}\nOwner: ${form.ownerName.trim() || "-"}\nWhatsApp: ${form.whatsapp.trim() || "-"}\nCity: ${form.city.trim() || "-"}\nCuisine: ${form.cuisine}\nTables: ${form.tables}`;
+  const telegramText = `Hi! I want SAQLYN for my restaurant.\nPlan: ${PLANS[plan].label} (${formatRs(price)}${periodLabel})\nRestaurant: ${form.restaurantName.trim() || "-"}\nOwner: ${form.ownerName.trim() || "-"}\nWhatsApp: ${form.whatsapp.trim() || "-"}\nCity: ${form.city.trim() || "-"}\nCuisine: ${form.cuisine}\nTables: ${form.tables}`;
 
   return (
     <div className="landing">
@@ -145,10 +159,27 @@ export default function GetStarted() {
         {step === "plan" && (
           <>
             <SharedFeaturesStrip variant="getstarted" />
+            {/* Monthly / annual toggle — annual is 10% off the 12-month total */}
+            <div className="billing-toggle" role="group" aria-label="Billing period">
+              <button
+                type="button"
+                className={billingPeriod === "monthly" ? "active" : ""}
+                onClick={() => setBillingPeriod("monthly")}
+              >
+                Monthly
+              </button>
+              <button
+                type="button"
+                className={billingPeriod === "annual" ? "active" : ""}
+                onClick={() => setBillingPeriod("annual")}
+              >
+                Annual <span className="billing-save-badge">Save 10%</span>
+              </button>
+            </div>
             <div className="gs-plans">
               {PLAN_ORDER.map((key) => {
                 const p = PLANS[key];
-                const pPrice = getPlanPrice(key, null);
+                const pPrice = getPlanPriceForPeriod(key, billingPeriod, null);
                 const featured = key === "standard";
                 return (
                   <div className="gs-plan-col" key={key}>
@@ -159,7 +190,7 @@ export default function GetStarted() {
                     >
                       {featured && <span className="gs-badge">MOST POPULAR</span>}
                       <span className="gs-plan-name">{p.label}</span>
-                      <PlanPrice pkr={pPrice} variant="getstarted" />
+                      <PlanPrice pkr={pPrice} variant="getstarted" period={billingPeriod} />
                       <span className="gs-trial">{TRIAL_DAYS}-day free trial</span>
                       <PlanLimitsLine plan={key} variant="getstarted" />
                       <PlanFeatures plan={key} variant="getstarted" />
@@ -178,7 +209,7 @@ export default function GetStarted() {
               })}
             </div>
             <p className="form-hint" style={{ textAlign: "center" }}>
-              Every plan starts with a {TRIAL_DAYS}-day free trial. After the trial, the plan continues at the monthly price.
+              Every plan starts with a {TRIAL_DAYS}-day free trial. After the trial, the plan continues at {formatRs(price)}{periodLabel}{billingPeriod === "annual" ? " (one payment a year)" : ""}.
             </p>
           </>
         )}
@@ -272,7 +303,7 @@ export default function GetStarted() {
           <>
             <div className="gs-review">
               <h2>Your order</h2>
-              <div className="gs-review-row"><span>Plan</span><strong>{PLANS[plan].label} — {formatRs(price)}/month</strong></div>
+              <div className="gs-review-row"><span>Plan</span><strong>{PLANS[plan].label} — {formatRs(price)}{periodLabel}</strong></div>
               <div className="gs-review-row"><span>Restaurant</span><strong>{form.restaurantName.trim()}</strong></div>
               <div className="gs-review-row"><span>Owner</span><strong>{form.ownerName.trim()}</strong></div>
               <div className="gs-review-row"><span>WhatsApp</span><strong>{form.whatsapp.trim()}</strong></div>
@@ -285,7 +316,7 @@ export default function GetStarted() {
                 <strong>FREE trial</strong>
               </div>
               <p className="form-hint">
-                {`Your restaurant starts with a ${TRIAL_DAYS}-day free trial. After the trial, the plan continues at ${formatRs(price)}/month.`}
+                {`Your restaurant starts with a ${TRIAL_DAYS}-day free trial. After the trial, the plan continues at ${formatRs(price)}${periodLabel}.`}
               </p>
             </div>
             {submitError && <p className="gs-error" style={{ textAlign: "center" }}>{submitError}</p>}
@@ -323,7 +354,7 @@ export default function GetStarted() {
               <ol className="gs-next">
                 <li><strong>We contact you on WhatsApp</strong> ({form.whatsapp.trim()}) within 24 hours to confirm your menu and tables.</li>
                 <li><strong>We set up your restaurant</strong> — menu, QR codes for every table, and staff logins.</li>
-                <li><strong>Your {TRIAL_DAYS}-day free trial starts</strong> as soon as setup is done. After the trial, the plan continues at {formatRs(price)}/month — pay via EasyPaisa, JazzCash or bank transfer (account details will be shared with you on WhatsApp).</li>
+                <li><strong>Your {TRIAL_DAYS}-day free trial starts</strong> as soon as setup is done. After the trial, the plan continues at {formatRs(price)}{periodLabel} — pay via EasyPaisa, JazzCash or bank transfer (account details will be shared with you on WhatsApp).</li>
               </ol>
             </div>
             <div className="gs-actions">
