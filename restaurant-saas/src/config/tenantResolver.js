@@ -24,6 +24,17 @@ const DOMAIN_MAP = {
 };
 
 import { resolveDomain } from "./db";
+import { Capacitor } from "@capacitor/core";
+
+// The app's public base URL for links customers open (QR codes, delivery
+// links, demo links). On the web it is the domain the app is actually
+// served from — so links follow the domain (qr.saqlyn.com now, the
+// workers.dev URL before). Inside the native app there is no web origin
+// (capacitor://localhost), so it falls back to the configured VITE_APP_URL.
+export function getAppBaseUrl() {
+  if (!Capacitor.isNativePlatform()) return window.location.origin;
+  return (import.meta.env.VITE_APP_URL || "").replace(/\/$/, "") || window.location.origin;
+}
 
 // Custom-domain lookup (Firestore domain_mappings, written by the Worker
 // when a domain is bought/linked). Cached per hostname so the app reads it
@@ -33,7 +44,9 @@ let domainCache = { hostname: "", restaurantId: undefined };
 
 export async function getCustomDomainRestaurantId() {
   const hostname = window.location.hostname;
-  if (hostname === "localhost" || hostname === "127.0.0.1" || hostname.endsWith(".workers.dev")) return null;
+  // The SaaS host itself (qr.saqlyn.com now, the workers.dev URL before)
+  // and localhost never have a restaurant mapping — skip the lookup.
+  if (hostname === "localhost" || hostname === "127.0.0.1" || hostname.endsWith(".workers.dev") || hostname === "qr.saqlyn.com") return null;
   if (domainCache.hostname === hostname && domainCache.restaurantId !== undefined) return domainCache.restaurantId;
   try {
     const mapping = await resolveDomain(hostname);
@@ -99,7 +112,7 @@ export function buildQrUrl(restaurantId, tableNumber, tenantMode = "saas", custo
   if (customDomain) {
     return `https://${customDomain}?table=${tableNumber}`;
   }
-  const baseUrl = import.meta.env.VITE_APP_URL || window.location.origin;
+  const baseUrl = getAppBaseUrl();
   return `${baseUrl}/r/${restaurantId}?table=${tableNumber}`;
 }
 
@@ -109,6 +122,6 @@ export function buildDeliveryUrl(restaurantId, tenantMode = "saas", customDomain
   if (customDomain) {
     return `https://${customDomain}`;
   }
-  const baseUrl = import.meta.env.VITE_APP_URL || window.location.origin;
+  const baseUrl = getAppBaseUrl();
   return `${baseUrl}/r/${restaurantId}`;
 }

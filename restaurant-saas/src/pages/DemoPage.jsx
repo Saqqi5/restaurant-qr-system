@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import SiteDrawer from "../components/SiteDrawer";
+import { getAppBaseUrl } from "../config/tenantResolver";
 
 // Public live demo — REAL restaurants running on SAQLYN, not a video.
 // Visitors scan a demo QR, place an order, then log in
@@ -11,7 +12,7 @@ import SiteDrawer from "../components/SiteDrawer";
 // hours (cleanup script + cron). The super admin resets the demo
 // (RestaurantCard "Reset demo") whenever it gets messy — orders, payment
 // proofs and the menu go back to original.
-const APP_URL = "https://restaurant-qr-system.saqlainmushtaq555.workers.dev";
+const APP_URL = getAppBaseUrl();
 const DEMO_MENU_URL = `${APP_URL}/r/demo_restaurant_002?table=1`;
 const QR_SRC = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(DEMO_MENU_URL)}&format=png&qzone=2`;
 const BELLA_MENU_URL = `${APP_URL}/r/demo_restaurant_001?table=1`;
