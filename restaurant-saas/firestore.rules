@@ -327,18 +327,12 @@ service cloud.firestore {
           && request.resource.data.table_number == resource.data.table_number
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['manual_discount_type', 'manual_discount_value', 'manual_discount_amount', 'manual_discount_by', 'manual_discount_by_name', 'manual_discount_at']) || isGeneralAdmin(restaurantId) || isBranchManager(restaurantId) || isSuperAdmin());
 
-        // A server may cancel (soft-delete) an order, but ONLY while it is
-        // still pending — before the kitchen confirms it. Nothing else may
-        // change: same payment state, same bill, same items, same table,
-        // and no discount (discounts are admin / super-admin only).
-        allow update: if isServer(restaurantId)
-          && resource.data.status == 'pending'
-          && request.resource.data.status == 'cancelled'
-          && request.resource.data.payment_status == resource.data.payment_status
-          && request.resource.data.total == resource.data.total
-          && request.resource.data.items == resource.data.items
-          && request.resource.data.table_number == resource.data.table_number
-          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['manual_discount_type', 'manual_discount_value', 'manual_discount_amount', 'manual_discount_by', 'manual_discount_by_name', 'manual_discount_at']);
+        // A server (waiter) can NEVER cancel or delete an order — only the
+        // cashier or the restaurant admin can (his 2026-11-28 decision:
+        // "order sirf cashier ya admin hi delete kar sakay ga"). The
+        // server's old pending-only cancel allowance was removed here, so
+        // the waiter has no order-update path at all: he places orders,
+        // serves them and answers waiter calls, nothing else.
 
         // A branch manager may cancel an order (any status except already
         // cancelled) but may NEVER delete one, change the bill, the

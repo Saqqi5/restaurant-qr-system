@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import {
-  subscribeToMenu, subscribeToOrders, createOrder, cancelOrder,
+  subscribeToMenu, subscribeToOrders, createOrder,
   subscribeToRestaurantPayments, subscribeToWaiterCalls, updateWaiterCall
 , getRestaurant, getOrderPayable, getItemPrice, getItemOriginalPrice } from "../config/db";
 import { formatPrice, useRestaurantCurrency } from "../utils/currency";
@@ -11,7 +11,6 @@ import { getDemoHiddenDishes } from "../utils/session";
 import { getItemSizes } from "../config/db";
 import AdminLayout from "../components/admin/AdminLayout";
 import BranchRequired from "../components/admin/BranchRequired";
-import ConfirmModal from "../components/admin/ConfirmModal";
 import { useNotifications, ToastContainer } from "../hooks/useNotifications";
 
 export default function ServerDashboard() {
@@ -42,28 +41,13 @@ export default function ServerDashboard() {
     });
   }, [restaurantId]);
   const [searchTerm, setSearchTerm] = useState("");
-  const [pendingDelete, setPendingDelete] = useState(null); // order awaiting delete confirm
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState("");
   // Waiter calls — a customer tapped "Call Waiter" on the menu.
   const [waiterCalls, setWaiterCalls] = useState([]);
 
-  // A server may delete an order ONLY while it is still pending — before
-  // the kitchen confirms it. The order is soft-cancelled (status
-  // "cancelled" + who/when), never hard-deleted, so history stays complete.
-  async function confirmDeleteOrder() {
-    const order = pendingDelete;
-    setPendingDelete(null);
-    if (!order) return;
-    setDeleting(true);
-    setDeleteError("");
-    try {
-      await cancelOrder(restaurantId, order.id, { uid: userProfile?.id, name: userProfile?.name });
-    } catch (e) {
-      setDeleteError(e.message || "Could not delete this order.");
-    }
-    setDeleting(false);
-  }
+  // A server (waiter) can NEVER cancel or delete an order — only the
+  // cashier or the restaurant admin can (his 2026-11-28 decision). The
+  // waiter places orders, serves them and answers waiter calls; a wrong
+  // order goes to the cashier / admin to cancel.
 
   useEffect(() => {
     if (!restaurantId || restaurantId === "all") return;
@@ -290,33 +274,9 @@ export default function ServerDashboard() {
                   </span>
                 ))}
               </div>
-              {order.status === "pending" && (
-                <button
-                  type="button"
-                  className="btn-danger btn-sm"
-                  style={{ marginTop: 10 }}
-                  onClick={() => setPendingDelete(order)}
-                  disabled={deleting}
-                >
-                  🗑️ Delete Order
-                </button>
-              )}
             </div>
           ))}
         </div>
-      )}
-      {deleteError && (
-        <div className="error-banner" style={{ marginTop: 12 }}>{deleteError}</div>
-      )}
-      {pendingDelete && (
-        <ConfirmModal
-          title="Delete this order?"
-          message={`Delete Order #${pendingDelete.order_number ?? pendingDelete.id?.slice(-6).toUpperCase()} (Table ${pendingDelete.table_number})? It will be saved as Cancelled — the kitchen will not make it.`}
-          confirmLabel="Delete Order"
-          danger
-          onConfirm={confirmDeleteOrder}
-          onCancel={() => setPendingDelete(null)}
-        />
       )}
 
       {view === "new_order" && (
