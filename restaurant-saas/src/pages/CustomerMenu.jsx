@@ -16,6 +16,7 @@ import MenuGrid from "../components/customer/MenuGrid";
 import OrderTracker from "../components/customer/OrderTracker";
 import RestaurantHeader from "../components/customer/RestaurantHeader";
 import RestaurantLogo from "../components/customer/RestaurantLogo";
+import ReceiptModal from "../components/ReceiptModal";
 
 export default function CustomerMenu() {
   const { restaurant, tableNumber, restaurantId, loading } = useTenant();
@@ -156,6 +157,11 @@ export default function CustomerMenu() {
   // Payment flow state
   const [paymentStage, setPaymentStage] = useState(null); // null | "bill" | "pay" | "cod" | "uploading" | "waiting" | "verified"
   const [paymentId, setPaymentId] = useState(null);
+  // The orders this payment covered (saved at submit time — after
+  // verification activeOrders is empty, so the IDs are remembered here
+  // for the receipt download).
+  const [paidOrderIds, setPaidOrderIds] = useState([]);
+  const [showReceipt, setShowReceipt] = useState(false);
   const [proofFile, setProofFile] = useState(null);
   const [proofPreview, setProofPreview] = useState(null);
   const [uploading, setUploading] = useState(false);
@@ -169,6 +175,24 @@ export default function CustomerMenu() {
     ? selectedMethod
     : configuredMethods[0];
   const activeMethod = activeMethodKey ? PAYMENT_DETAILS[activeMethodKey] : null;
+
+  // The slip for this payment: the orders it covered, combined into one
+  // bill (a table can have a main order + add-on orders). Read from the
+  // live tableOrders so the paid status / method is current.
+  const receiptOrders = tableOrders.filter((o) => paidOrderIds.includes(o.id));
+  const receiptOrder = receiptOrders.length === 0 ? null : receiptOrders.length === 1 ? receiptOrders[0] : {
+    ...receiptOrders[0],
+    items: receiptOrders.flatMap((o) => o.items || []),
+    subtotal: receiptOrders.reduce((s, o) => s + (o.subtotal ?? (o.items || []).reduce((a, i) => a + i.price * i.quantity, 0)), 0),
+    total: receiptOrders.reduce((s, o) => s + (Number(o.total) || 0), 0),
+    discount_amount: receiptOrders.reduce((s, o) => s + (Number(o.discount_amount) || 0), 0),
+    tax_amount: receiptOrders.reduce((s, o) => s + (Number(o.tax_amount) || 0), 0),
+    tip_amount: receiptOrders.reduce((s, o) => s + (Number(o.tip_amount) || 0), 0),
+    amount_paid: receiptOrders.reduce((s, o) => s + (Number(o.amount_paid) || 0), 0),
+    manual_discount_amount: receiptOrders.reduce((s, o) => s + (Number(o.manual_discount_amount) || 0), 0),
+    payment_status: "paid",
+    payment_method: receiptOrders[0]?.payment_method || "",
+  };
 
   useEffect(() => {
     if (!restaurantId) return;
@@ -370,6 +394,7 @@ export default function CustomerMenu() {
       });
 
       setPaymentId(payment.id);
+      setPaidOrderIds(activeOrders.map((o) => o.id));
       setPaymentStage("waiting");
     } catch (err) {
       console.error("Payment submission failed:", err);
@@ -381,6 +406,8 @@ export default function CustomerMenu() {
   function closePayment() {
     setPaymentStage(null);
     setPaymentId(null);
+    setPaidOrderIds([]);
+    setShowReceipt(false);
     setProofFile(null);
     setProofPreview(null);
     setPaymentError("");
@@ -1043,6 +1070,15 @@ export default function CustomerMenu() {
                 <div className="payment-status-desc">
                   Your payment has been confirmed. Thank you for dining with us!
                 </div>
+                {receiptOrder && (
+                  <button
+                    className="btn-pay-now"
+                    onClick={() => setShowReceipt(true)}
+                    style={{ maxWidth: 280, margin: "14px auto 0" }}
+                  >
+                    🧾 Download Receipt
+                  </button>
+                )}
                 {/* Rate your visit — 1–5 stars + an optional note */}
                 {!ratingSent ? (
                   <div style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "var(--color-surface-muted)", width: "100%", maxWidth: 340 }}>
@@ -1101,6 +1137,23 @@ export default function CustomerMenu() {
             )}
           </div>
         </div>
+      )}
+
+      {/* Customer receipt: opens the bill slip after verification. The
+          Print button saves it as a PDF (download) on the phone. No staff
+          controls — actor/discountActor are null for customers. */}
+      {showReceipt && receiptOrder && (
+        <ReceiptModal
+          order={receiptOrder}
+          restaurantId={restaurantId}
+          restaurantName={restaurant?.name || ""}
+          restaurantLogo={restaurant?.logo_url || ""}
+          restaurantAddress={restaurant?.address || ""}
+          deliveryPhone={restaurant?.delivery_phone || ""}
+          complaintsPhone={restaurant?.complaints_phone || ""}
+          currency={currency}
+          onClose={() => setShowReceipt(false)}
+        />
       )}
     </div>
   );
