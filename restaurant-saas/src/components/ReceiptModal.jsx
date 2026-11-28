@@ -2,6 +2,22 @@ import { useState, useEffect } from "react";
 import { getRestaurant, getOrderPayable, applyOrderDiscount, removeOrderDiscount, cancelOrder, deleteOrder, hideOrder, setOrderTip } from "../config/db";
 import { formatPrice } from "../utils/currency";
 
+// Friendly payment-method label for the slip: the order stores a short
+// code ("cash" / "easypaisa" / "jazzcash" / "bank" / "online"), and the
+// slip reads it out in plain words — "Paid in Cash" for cash, "Paid
+// through …" for the online methods.
+const PAYMENT_METHOD_LABELS = {
+  cash: "Paid in Cash",
+  bank: "Paid through Bank Transfer",
+  easypaisa: "Paid through EasyPaisa",
+  jazzcash: "Paid through JazzCash",
+  online: "Paid Online",
+};
+function paymentMethodLabel(method) {
+  if (!method) return "Paid";
+  return PAYMENT_METHOD_LABELS[method] || `Paid (${method})`;
+}
+
 // Printable receipt (customer bill) and KOT (kitchen order ticket).
 // Print button uses window.print(); index.css @media print shows only
 // the .receipt-print-area on a forced white page (the app is dark-themed).
@@ -296,7 +312,7 @@ export default function ReceiptModal({ order, restaurantId, restaurantName, rest
               )}
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#666" }}>
                 <span>Payment</span>
-                <span style={{ color: displayOrder.payment_status === "paid" ? "#12805c" : "#b45309" }}>{displayOrder.payment_status === "paid" ? `Paid (${displayOrder.payment_method || "—"})` : displayOrder.payment_status === "partially_paid" ? `Partially paid (${formatPrice(amountPaid, currency)} of ${formatPrice(payable, currency)})` : "Unpaid"}</span>
+                <span style={{ color: displayOrder.payment_status === "paid" ? "#12805c" : "#b45309" }}>{displayOrder.payment_status === "paid" ? paymentMethodLabel(displayOrder.payment_method) : displayOrder.payment_status === "partially_paid" ? `Partially paid (${formatPrice(amountPaid, currency)} of ${formatPrice(payable, currency)})` : "Unpaid"}</span>
               </div>
             </div>
           )}
