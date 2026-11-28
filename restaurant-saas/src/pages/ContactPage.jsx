@@ -9,7 +9,7 @@ import SiteDrawer from "../components/SiteDrawer";
 const WHATSAPP_NUMBER = "92317809485"; // 0317 8094845
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}`;
 const TELEGRAM_URL = "https://t.me/Saqlyndigital";
-const PORTFOLIO_URL = "https://saqlain-portfolio.saqlainmushtaq555.workers.dev/";
+const PORTFOLIO_URL = "https://saqlyn.com/";
 
 async function openExternal(url) {
   try {
