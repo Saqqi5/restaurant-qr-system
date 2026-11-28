@@ -1993,6 +1993,7 @@ body {
 }
 .cap-drawer-item.active { color: #20c997; background: rgba(32, 201, 151, 0.08); }
 .cap-drawer-icon { font-size: 20px; }
+.cap-drawer-icon svg { display: block; }
 .cap-drawer-ext { margin-left: auto; font-size: 14px; opacity: 0.6; }
 
 /* Login drawer detail panels (Buy a Plan / Contact / About) — the

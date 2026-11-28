@@ -4,6 +4,7 @@ import { Capacitor } from "@capacitor/core";
 import { Browser } from "@capacitor/browser";
 import { PLANS, getPlanPrice, getPlanLimitsLine } from "../config/plans";
 import { APP_VERSION } from "./SiteDrawer";
+import { WhatsAppIcon, TelegramIcon } from "./BrandIcons";
 
 // Login drawer — the ONLY menu on the login page (app and website).
 // Three options, and each opens its details INSIDE the drawer — no
@@ -25,8 +26,8 @@ async function openExternal(url) {
 }
 
 const CONTACT_ROWS = [
-  { label: "WhatsApp", icon: "💬", detail: "+92 317 8094845", url: WHATSAPP_URL },
-  { label: "Telegram", icon: "✈️", detail: "@SAQLYNDIGITAL", url: TELEGRAM_URL },
+  { label: "WhatsApp", icon: <WhatsAppIcon size={24} />, detail: "+92 317 8094845", url: WHATSAPP_URL },
+  { label: "Telegram", icon: <TelegramIcon size={24} />, detail: "@SAQLYNDIGITAL", url: TELEGRAM_URL },
   { label: "Saqlyn Digital Services", icon: "🌐", detail: "Our portfolio website", url: PORTFOLIO_URL },
 ];
 
