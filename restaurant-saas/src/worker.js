@@ -38,10 +38,68 @@ const WORDS = [
   "lunar", "minty", "noble", "onyx", "pearl", "raven", "sandy", "topaz",
 ];
 
+// ---- Security headers (2026-11-28, vibe-code security audit) --------
+// firebase.json already lists X-Frame-Options + nosniff, but the live
+// site is served by THIS Cloudflare Worker, not Firebase Hosting, so
+// those rules never applied — live qr.saqlyn.com sent no security
+// headers at all. They are set here instead, on every response.
+// CSP note: 'unsafe-inline' stays in script-src/style-src because the
+// Vite React build + Firebase SDK use inline scripts/styles; the CSP
+// still blocks scripts/styles from any OTHER origin, which is the
+// supply-chain part that matters most here. If the app ever misbehaves
+// after this change, the CSP line is the first suspect — it can be
+// removed in one push while the other headers stay.
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Content-Security-Policy":
+    "default-src 'self'; " +
+    "script-src 'self' 'unsafe-inline'; " +
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+    "font-src 'self' data: https://fonts.gstatic.com; " +
+    "img-src 'self' data: blob: https://firebasestorage.googleapis.com https://*.googleapis.com; " +
+    "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net wss://*.firebaseio.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://firebasestorage.googleapis.com; " +
+    "frame-src 'self' https://*.firebaseapp.com; " +
+    "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+};
+function withSecurityHeaders(response) {
+  const headers = new Headers(response.headers);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) headers.set(k, v);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+// ---- Per-IP rate limit for /api/admin/* (soft, in-isolate memory) ---
+// Admin endpoints are super-admin-only + token-verified, but nothing
+// stopped a flood of calls (e.g. repeated password resets, each one
+// revoking the staff member's sessions). 30 POSTs/min per IP is far
+// above any real admin use. Same caveat as elsewhere: this is per
+// isolate, the strong version is a Cloudflare dashboard rate rule.
+const ADMIN_RATE_WINDOW_MS = 60 * 1000;
+const ADMIN_RATE_MAX = 30;
+const adminRateHits = new Map();
+function adminRateLimited(ip) {
+  const now = Date.now();
+  const hits = (adminRateHits.get(ip) || []).filter((t) => now - t < ADMIN_RATE_WINDOW_MS);
+  if (hits.length >= ADMIN_RATE_MAX) {
+    adminRateHits.set(ip, hits);
+    return true;
+  }
+  hits.push(now);
+  adminRateHits.set(ip, hits);
+  return false;
+}
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...SECURITY_HEADERS },
   });
 }
 
@@ -705,6 +763,20 @@ export default {
         },
       });
     }
+    // Rate-limit admin POSTs (see adminRateLimited above). Preflight
+    // OPTIONS already returned above and is never limited.
+    if (url.pathname.startsWith("/api/admin/") && request.method === "POST") {
+      const ip =
+        request.headers.get("cf-connecting-ip") ||
+        (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() ||
+        "unknown";
+      if (adminRateLimited(ip)) {
+        return withCors(
+          request,
+          json({ error: "Too many requests. Please try again in a minute." }, 429),
+        );
+      }
+    }
     if (url.pathname === "/api/admin/reset-password") {
       if (request.method !== "POST") return withCors(request, json({ error: "Method not allowed." }, 405));
       try {
@@ -747,15 +819,19 @@ export default {
     // The binding itself must exist: wrangler.toml [assets] needs
     // binding = "ASSETS" or env.ASSETS is undefined on the live Worker.
     try {
-      return await env.ASSETS.fetch(request);
+      return withSecurityHeaders(await env.ASSETS.fetch(request));
     } catch {
       try {
-        return await env.ASSETS.fetch(new Request(new URL("/", request.url)));
+        return withSecurityHeaders(
+          await env.ASSETS.fetch(new Request(new URL("/", request.url))),
+        );
       } catch {
-        return new Response("Site unavailable. Please try again.", {
-          status: 500,
-          headers: { "Content-Type": "text/plain" },
-        });
+        return withSecurityHeaders(
+          new Response("Site unavailable. Please try again.", {
+            status: 500,
+            headers: { "Content-Type": "text/plain" },
+          }),
+        );
       }
     }
   },
