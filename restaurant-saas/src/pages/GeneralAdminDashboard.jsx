@@ -23,6 +23,7 @@ import StaffModal from "../components/admin/StaffModal";
 import QRModal from "../components/admin/QRModal";
 import ConfirmModal from "../components/admin/ConfirmModal";
 import ReceiptModal from "../components/ReceiptModal";
+import ImageLightbox from "../components/ImageLightbox";
 import AnalyticsPanel from "../components/admin/AnalyticsPanel";
 import OrderStatusSummary, { matchesStage } from "../components/admin/OrderStatusSummary";
 import { sortOrdersForDisplay } from "../utils/orderSort";
@@ -88,6 +89,7 @@ export default function GeneralAdminDashboard() {
   const [leadSubmitting, setLeadSubmitting] = useState(false);
   const [leadSubmitError, setLeadSubmitError] = useState("");
   const [verifyingId, setVerifyingId] = useState(null);
+  const [expandedProof, setExpandedProof] = useState(null);
   const [receiptOrder, setReceiptOrder] = useState(null);
   const [platformLimits, setPlatformLimits] = useState(null);
   const [menuLimitNotice, setMenuLimitNotice] = useState("");
@@ -587,7 +589,12 @@ export default function GeneralAdminDashboard() {
                         )}
                       </div>
                       {payment.screenshotUrl ? (
-                        <img src={payment.screenshotUrl} alt="Payment proof" className="payment-proof-img" />
+                        <img
+                          src={payment.screenshotUrl}
+                          alt="Payment proof"
+                          className="payment-proof-img"
+                          onClick={() => setExpandedProof(payment.id)}
+                        />
                       ) : (
                         <div className="payment-proof-placeholder">📷 No screenshot uploaded</div>
                       )}
@@ -858,6 +865,16 @@ export default function GeneralAdminDashboard() {
           actor={userProfile ? { uid: userProfile.id, name: userProfile.name || userProfile.email, role: userProfile.role } : null}
         />
       )}
+      {(() => {
+        const expandedPayment = payments.find((p) => p.id === expandedProof);
+        return expandedPayment?.screenshotUrl ? (
+          <ImageLightbox
+            src={expandedPayment.screenshotUrl}
+            alt="Payment proof"
+            onClose={() => setExpandedProof(null)}
+          />
+        ) : null;
+      })()}
       <ToastContainer toasts={toasts} onDismiss={dismiss} />
     </AdminLayout>
   );

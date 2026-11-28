@@ -400,10 +400,16 @@ service cloud.firestore {
         && request.resource.data.tableNumber is int
         && request.resource.data.tableNumber >= 0; // 0 = home delivery payment
 
+      // Single payment docs are readable by anyone who knows the ID —
+      // the customer who just uploaded the proof watches THIS doc live
+      // (subscribeToPayment) for the verified tick. The ID is a random
+      // Firestore auto-ID (unguessable), and there is no public listing:
+      // the list below stays staff-only, so nobody can enumerate proofs.
       // Authenticated staff can read payments (isOwnRestaurant covers a
       // multi-branch owner's / manager's restaurant_ids list, not just
       // their first branch).
-      allow read: if isAuthenticated() && (
+      allow get: if true;
+      allow list: if isAuthenticated() && (
         isSuperAdmin() ||
         (isPaymentStaff() && isOwnRestaurant(resource.data.restaurantId))
       );

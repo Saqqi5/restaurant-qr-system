@@ -9,6 +9,7 @@ import { formatPrice, useRestaurantCurrency } from "../utils/currency";
 import AdminLayout from "../components/admin/AdminLayout";
 import BranchRequired from "../components/admin/BranchRequired";
 import ReceiptModal from "../components/ReceiptModal";
+import ImageLightbox from "../components/ImageLightbox";
 import ConfirmModal from "../components/admin/ConfirmModal";
 import OrderStatusSummary, { matchesStage } from "../components/admin/OrderStatusSummary";
 import { sortOrdersForDisplay, paymentState } from "../utils/orderSort";
@@ -483,6 +484,16 @@ export default function CashCounterDashboard() {
       {receiptOrder && (
         <ReceiptModal order={receiptOrder} restaurantId={restaurantId} currency={currency} onClose={() => setReceiptOrder(null)} />
       )}
+      {(() => {
+        const expandedPayment = payments.find((p) => p.id === expandedProof);
+        return expandedPayment?.screenshotUrl ? (
+          <ImageLightbox
+            src={expandedPayment.screenshotUrl}
+            alt="Payment proof"
+            onClose={() => setExpandedProof(null)}
+          />
+        ) : null;
+      })()}
       {deleteError && (
         <div className="error-banner" style={{ marginTop: 12 }}>{deleteError}</div>
       )}
