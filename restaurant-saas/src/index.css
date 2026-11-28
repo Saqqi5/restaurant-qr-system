@@ -1789,7 +1789,16 @@ a { color: var(--color-primary); text-decoration: none; }
   html, body { background: #fff !important; }
   body * { visibility: hidden; }
   .receipt-print-area, .receipt-print-area * { visibility: visible; }
-  .receipt-print-area { position: absolute; left: 0; top: 0; width: 80mm; max-width: 80mm; background: #fff !important; color: #111 !important; font-size: 12px; }
+  /* One page, always: the slip sits inside a FIXED, scrollable modal
+     overlay, and a fixed ancestor makes the browser paginate the slip at
+     the page boundary (a long slip split onto 2 pages). In print the
+     overlay + modal go back to normal flow with no padding/scroll, the
+     buttons and controls after the slip are removed from layout entirely
+     (so they add no blank space below it), and the slip itself stays in
+     flow with break-inside: avoid — @page then grows one page to fit it. */
+  .receipt-modal-overlay, .receipt-modal { position: static !important; display: block !important; overflow: visible !important; height: auto !important; max-height: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; border: none !important; border-radius: 0 !important; }
+  .receipt-modal > :not(.receipt-print-area) { display: none !important; }
+  .receipt-print-area { position: static !important; left: auto !important; top: auto !important; width: 80mm; max-width: 80mm; margin: 0 !important; background: #fff !important; color: #111 !important; font-size: 12px; break-inside: avoid; page-break-inside: avoid; }
   .receipt-print-area * { background: transparent !important; border-color: #ccc !important; }
   .receipt-print-area img { max-height: 48px !important; }
 }

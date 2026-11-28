@@ -113,9 +113,18 @@ export default function CustomerMenu() {
   // places an order reserves the table until it is paid; another browser
   // is another customer and sees the table as reserved.
   const [mySessionId] = useState(() => getCustomerSessionId());
+  // Another customer's orders at this table are NEVER shown here: a new
+  // customer sitting down later the same day must not see the previous
+  // customer's order, bill or slip — their "My Orders" list and receipt
+  // come only from their own session. Staff orders (created_by is a staff
+  // uid / "server", not a cust_ session) belong to the table, so they stay
+  // visible — the server takes the order, the customer at the table pays it.
+  const visibleTableOrders = tableOrders.filter(
+    (o) => !(typeof o.created_by === "string" && o.created_by.startsWith("cust_") && o.created_by !== mySessionId)
+  );
   // Unpaid ones only — used for the bill total, the badge and Pay Bill.
   // Cancelled orders drop out at once (they are never served or paid).
-  const activeOrders = tableOrders.filter((o) => o.payment_status === "unpaid" && o.status !== "cancelled");
+  const activeOrders = visibleTableOrders.filter((o) => o.payment_status === "unpaid" && o.status !== "cancelled");
 
   // Table reservation: an unpaid order placed by ANOTHER customer (a
   // different browser session) reserves this table until that customer
@@ -179,7 +188,7 @@ export default function CustomerMenu() {
   // The slip for this payment: the orders it covered, combined into one
   // bill (a table can have a main order + add-on orders). Read from the
   // live tableOrders so the paid status / method is current.
-  const receiptOrders = tableOrders.filter((o) => paidOrderIds.includes(o.id));
+  const receiptOrders = visibleTableOrders.filter((o) => paidOrderIds.includes(o.id));
   const receiptOrder = receiptOrders.length === 0 ? null : receiptOrders.length === 1 ? receiptOrders[0] : {
     ...receiptOrders[0],
     items: receiptOrders.flatMap((o) => o.items || []),
@@ -706,7 +715,7 @@ export default function CustomerMenu() {
 
       {view === "orders" && (
         <>
-          <OrderTracker orders={tableOrders} currency={currency} restaurantId={restaurantId} sessionId={mySessionId} restaurant={restaurant} />
+          <OrderTracker orders={visibleTableOrders} currency={currency} restaurantId={restaurantId} sessionId={mySessionId} restaurant={restaurant} />
           <div className="order-more-section">
             <button className="btn-order-more" onClick={() => setView("menu")}>
               ➕ Order more items
