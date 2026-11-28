@@ -110,6 +110,9 @@ export default function ReceiptModal({ order, restaurantId, restaurantName, rest
   const [tipValue, setTipValue] = useState("");
   const [tipBusy, setTipBusy] = useState(false);
   const [tipError, setTipError] = useState("");
+  // Declared here (before canTip) — canTip reads it, so it must exist
+  // before that line runs, or the slip crashes with a TDZ error.
+  const actorRole = actor?.role || "";
   const canTip = !!actor && ["general_admin", "cash_counter", "super_admin", "branch_manager"].includes(actorRole) && displayOrder.payment_status !== "paid" && displayOrder.status !== "cancelled";
   async function handleSetTip() {
     setTipError("");
@@ -134,7 +137,6 @@ export default function ReceiptModal({ order, restaurantId, restaurantName, rest
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState("");
   const [confirmAction, setConfirmAction] = useState(null);
-  const actorRole = actor?.role || "";
   const canCancel = !!actor && ["general_admin", "cash_counter", "super_admin", "branch_manager"].includes(actorRole) && displayOrder.status !== "cancelled";
   // Delete: the super admin hard-deletes. The restaurant admin and the
   // branch manager may only HIDE the order from the restaurant (the
