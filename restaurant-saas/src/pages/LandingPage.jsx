@@ -83,9 +83,9 @@ export default function LandingPage() {
             QR-Based Restaurant Ordering
           </div>
           <h1 className="hero-title">
-            Scan. Order. Pay.
+            <SplitText tag="span" text="Scan. Order. Pay." delay={40} duration={1} splitType="chars" textAlign="left" />
             <span className="hero-accent">
-              <GradientText colors={["#20C997", "#A7F3D0", "#5EEAD4", "#20C997"]} animationSpeed={6}>
+              <GradientText colors={["#20C997", "#22D3EE", "#A7F3D0", "#5EEAD4", "#20C997"]} animationSpeed={4} variant="flow">
                 Smart Dining Experience
               </GradientText>
             </span>
