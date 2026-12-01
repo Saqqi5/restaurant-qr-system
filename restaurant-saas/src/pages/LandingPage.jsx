@@ -8,6 +8,7 @@ import PlanPrice from "../components/PlanPrice";
 import PlanFeatures, { PlanLimitsLine, SharedFeaturesStrip } from "../components/PlanFeatures";
 import RestaurantLogo from "../components/customer/RestaurantLogo";
 import SiteDrawer from "../components/SiteDrawer";
+import GradientText from "../components/react-bits/GradientText/GradientText";
 
 // Sales go through Telegram — restaurants contact Saqlain directly,
 // and the administrator creates the restaurant (incl. the 7-day trial).
@@ -80,7 +81,11 @@ export default function LandingPage() {
           </div>
           <h1 className="hero-title">
             Scan. Order. Pay.
-            <span className="hero-accent">Smart Dining Experience</span>
+            <span className="hero-accent">
+              <GradientText colors={["#20C997", "#A7F3D0", "#5EEAD4", "#20C997"]} animationSpeed={6}>
+                Smart Dining Experience
+              </GradientText>
+            </span>
           </h1>
           <p className="hero-desc">
             Saqlyn transforms restaurants with QR-based ordering and seamless workflows.
