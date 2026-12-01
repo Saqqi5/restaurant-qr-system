@@ -80,7 +80,7 @@ export default function LoginPage() {
         {!isNative && <a href="/" className="login-back-link">← Back to home</a>}
       </div>
       <LoginDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
-      <FadeContent blur duration={0.9} once>
+      <FadeContent blur duration={0.9} once className="login-card-wrap">
       <div className="login-card">
         <div className="login-logo">
           {logoFailed ? (
