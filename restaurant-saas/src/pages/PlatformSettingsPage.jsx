@@ -31,6 +31,10 @@ export default function PlatformSettingsPage() {
     platform_sadapay_name: "",
     platform_nayapay_number: "",
     platform_nayapay_name: "",
+    platform_easypaisa_number: "",
+    platform_easypaisa_name: "",
+    platform_jazzcash_number: "",
+    platform_jazzcash_name: "",
     platform_bank_iban: "",
     platform_bank_name: "",
   });
@@ -65,6 +69,10 @@ export default function PlatformSettingsPage() {
             platform_sadapay_name: s.platform_sadapay_name || "",
             platform_nayapay_number: s.platform_nayapay_number || "",
             platform_nayapay_name: s.platform_nayapay_name || "",
+            platform_easypaisa_number: s.platform_easypaisa_number || "",
+            platform_easypaisa_name: s.platform_easypaisa_name || "",
+            platform_jazzcash_number: s.platform_jazzcash_number || "",
+            platform_jazzcash_name: s.platform_jazzcash_name || "",
             platform_bank_iban: s.platform_bank_iban || "",
             platform_bank_name: s.platform_bank_name || "",
           });
@@ -99,6 +107,10 @@ export default function PlatformSettingsPage() {
         platform_sadapay_name: form.platform_sadapay_name.trim(),
         platform_nayapay_number: form.platform_nayapay_number.trim(),
         platform_nayapay_name: form.platform_nayapay_name.trim(),
+        platform_easypaisa_number: form.platform_easypaisa_number.trim(),
+        platform_easypaisa_name: form.platform_easypaisa_name.trim(),
+        platform_jazzcash_number: form.platform_jazzcash_number.trim(),
+        platform_jazzcash_name: form.platform_jazzcash_name.trim(),
         platform_bank_iban: form.platform_bank_iban.trim(),
         platform_bank_name: form.platform_bank_name.trim(),
       });
@@ -288,6 +300,26 @@ export default function PlatformSettingsPage() {
                 <label>NayaPay Account Name</label>
                 <input type="text" value={form.platform_nayapay_name}
                   onChange={(e) => setForm({ ...form, platform_nayapay_name: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label>EasyPaisa Number</label>
+                <input type="text" value={form.platform_easypaisa_number}
+                  onChange={(e) => setForm({ ...form, platform_easypaisa_number: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label>EasyPaisa Account Name</label>
+                <input type="text" value={form.platform_easypaisa_name}
+                  onChange={(e) => setForm({ ...form, platform_easypaisa_name: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label>JazzCash Number</label>
+                <input type="text" value={form.platform_jazzcash_number}
+                  onChange={(e) => setForm({ ...form, platform_jazzcash_number: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label>JazzCash Account Name</label>
+                <input type="text" value={form.platform_jazzcash_name}
+                  onChange={(e) => setForm({ ...form, platform_jazzcash_name: e.target.value })} />
               </div>
               <div className="form-group">
                 <label>Bank IBAN</label>

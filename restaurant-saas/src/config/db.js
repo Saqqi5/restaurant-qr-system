@@ -224,8 +224,8 @@ export async function setRestaurantFrozen(restaurantId, frozen) {
 // Doc `platform_settings/platform`: { basic, standard, premium } — the
 // table cap per plan (Premium 50) plus { *_staff } staff caps,
 // { *_menu } menu-item caps (0 = unlimited) and { *_price } monthly prices
-// (PKR), plus the platform's own payment accounts (platform_sadapay_*,
-// platform_nayapay_*, platform_bank_*) that owners pay into when they buy
+// (PKR), plus the platform's own payment accounts (platform_sadapay_*, platform_nayapay_*,
+// platform_easypaisa_*, platform_jazzcash_*, platform_bank_*) that owners pay into when they buy
 // a plan. Absent doc = defaults.
 export const platformSettingsDoc = () => doc(db, "platform_settings", "platform");
 
@@ -813,7 +813,7 @@ export function subscribeToRestaurantPayments(restaurantId, callback) {
 
 // ── Plan Payments (owner buys a plan, super admin verifies) ──────────────
 // An owner picks a plan in Settings, pays the platform's account
-// (SadaPay/NayaPay/Bank) and uploads the proof screenshot. The super
+// (SadaPay/NayaPay/EasyPaisa/JazzCash/Bank) and uploads the proof screenshot. The super
 // admin verifies it — and only then the plan activates: the restaurant's
 // plan switches and a fresh period starts (plan_expires_at = now +
 // 30 days on monthly billing, now + 365 days on annual billing), which

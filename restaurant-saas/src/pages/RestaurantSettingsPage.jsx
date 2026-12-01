@@ -832,6 +832,16 @@ function PlanUpgradeSection({ restaurantId, restaurantName, currentPlan, platfor
       number: platformSettings.platform_nayapay_number,
       accountName: platformSettings.platform_nayapay_name || "Saqlyn",
     } : null,
+    easypaisa: platformSettings?.platform_easypaisa_number ? {
+      icon: "💚", name: "EasyPaisa", detail: "Send to mobile account:",
+      number: platformSettings.platform_easypaisa_number,
+      accountName: platformSettings.platform_easypaisa_name || "Saqlyn",
+    } : null,
+    jazzcash: platformSettings?.platform_jazzcash_number ? {
+      icon: "💜", name: "JazzCash", detail: "Send to mobile account:",
+      number: platformSettings.platform_jazzcash_number,
+      accountName: platformSettings.platform_jazzcash_name || "Saqlyn",
+    } : null,
     bank: platformSettings?.platform_bank_iban ? {
       icon: "🏦", name: "Bank Transfer", detail: "IBAN:",
       number: platformSettings.platform_bank_iban,
