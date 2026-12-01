@@ -270,6 +270,9 @@ export default function LandingPage() {
           <div>
             <div className="footer-brand">SAQLYN</div>
             <div className="footer-copy">© {new Date().getFullYear()} Saqlyn. All rights reserved.</div>
+            <div className="footer-copy">
+              Built by <a href="https://saqlyn.com" target="_blank" rel="noreferrer" className="footer-link">Saqlain Mushtaq</a>
+            </div>
           </div>
           <div className="footer-links">
             <a href="#features" className="footer-link">Features</a>
