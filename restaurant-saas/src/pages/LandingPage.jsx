@@ -481,6 +481,11 @@ const FEATURES = [
     title: "Branch Managers",
     desc: "One manager login above the restaurant admins — every admin option, plus branch switching and an all-branches view.",
   },
+  {
+    icon: "🟢",
+    title: "Online Availability",
+    desc: "Switch a restaurant's online ordering on or off in one tap. When it's off, customers see 'Currently closed' instead of placing orders that can't be served.",
+  },
 ];
 
 const PLANS = [

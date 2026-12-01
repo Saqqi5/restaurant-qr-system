@@ -480,6 +480,19 @@ export default function CustomerMenu() {
     );
   }
 
+  // Offline — the super admin switched this restaurant's online
+  // availability off: no menu, no ordering — until it is switched back
+  // on. The super admin can still preview the menu.
+  if (restaurant?.is_online === false && userProfile?.role !== "super_admin") {
+    return (
+      <div className="error-state">
+        <div className="error-icon">🔴</div>
+        <h2>This restaurant is currently closed</h2>
+        <p>Online ordering is currently off for this restaurant. Please check back later or contact the restaurant for more information.</p>
+      </div>
+    );
+  }
+
   // Staff of one restaurant must never see another restaurant's menu or
   // its table orders. The customer menu is public for real customers
   // (anonymous), but a signed-in staff member belongs to exactly one
