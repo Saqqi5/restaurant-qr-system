@@ -220,17 +220,6 @@ export async function setRestaurantFrozen(restaurantId, frozen) {
   await updateDoc(restaurantDoc(restaurantId), { is_frozen: frozen, updated_at: serverTimestamp() });
 }
 
-// Switch a restaurant's online availability on/off (super admin only —
-// the rules block a general admin from changing is_online, same as
-// is_frozen). Offline: staff logins keep working, but the public menu
-// shows "Currently closed" and no orders can be placed. Switching back
-// online restores ordering at once. Unlike freezing, this never blocks
-// staff. Missing is_online = online (every existing restaurant stays
-// online until the super admin switches it off).
-export async function setRestaurantOnline(restaurantId, online) {
-  await updateDoc(restaurantDoc(restaurantId), { is_online: online, updated_at: serverTimestamp() });
-}
-
 // ── Platform Settings (super admin) ────────────────────────────────────────
 // Doc `platform_settings/platform`: { basic, standard, premium } — the
 // table cap per plan (Premium 50) plus { *_staff } staff caps,

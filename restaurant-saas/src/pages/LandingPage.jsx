@@ -1,4 +1,4 @@
-import { useEffect, useState, lazy, Suspense } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getDocs } from "firebase/firestore";
 import { getDemoRestaurants, menuCol, sortMenuItems } from "../config/db";
@@ -14,10 +14,6 @@ import FadeContent from "../components/react-bits/FadeContent/FadeContent";
 import SpotlightCard from "../components/react-bits/SpotlightCard/SpotlightCard";
 import { scrollToSection } from "../utils/scrollToSection";
 
-// Three.js hero accent — lazy chunk, landing only. `three` never enters
-// the initial bundle (ordering users never download it).
-const HeroThree = lazy(() => import("../components/landing/HeroThree"));
-
 // Sales go through Telegram — restaurants contact Saqlain directly,
 // and the administrator creates the restaurant (incl. the 7-day trial).
 // New prospects start on the /get-started page instead: they pick a plan
@@ -32,33 +28,6 @@ export default function LandingPage() {
   // 12-month total at 10% off. The choice carries into Get Started.
   const [billingPeriod, setBillingPeriod] = useState("monthly");
   const [menuOpen, setMenuOpen] = useState(false);
-  // Lenis smooth scroll — landing page only, dynamically imported so it
-  // stays out of the initial bundle. Skipped entirely when the user
-  // prefers reduced motion. Destroyed on unmount (leaving the landing
-  // page restores native scrolling on menus/dashboards/login).
-  useEffect(() => {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    let lenis = null;
-    let rafId = 0;
-    let cancelled = false;
-    (async () => {
-      const { default: Lenis } = await import("lenis");
-      if (cancelled) return;
-      lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
-      window.__lenis = lenis;
-      const raf = (time) => {
-        lenis.raf(time);
-        rafId = requestAnimationFrame(raf);
-      };
-      rafId = requestAnimationFrame(raf);
-    })();
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(rafId);
-      lenis?.destroy();
-      if (window.__lenis === lenis) delete window.__lenis;
-    };
-  }, []);
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -109,9 +78,6 @@ export default function LandingPage() {
 
       {/* Hero */}
       <section className="hero">
-        <Suspense fallback={null}>
-          <HeroThree />
-        </Suspense>
         <div className="hero-content">
           <div className="hero-eyebrow">
             <span className="hero-eyebrow-dot" />
@@ -480,11 +446,6 @@ const FEATURES = [
     icon: "👥",
     title: "Branch Managers",
     desc: "One manager login above the restaurant admins — every admin option, plus branch switching and an all-branches view.",
-  },
-  {
-    icon: "🟢",
-    title: "Online Availability",
-    desc: "Switch a restaurant's online ordering on or off in one tap. When it's off, customers see 'Currently closed' instead of placing orders that can't be served.",
   },
 ];
 

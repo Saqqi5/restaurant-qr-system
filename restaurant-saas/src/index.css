@@ -282,15 +282,6 @@ a { color: var(--color-primary); text-decoration: none; }
 .hero {
   display: grid; grid-template-columns: 1fr 1fr; gap: 80px;
   align-items: center; padding: 48px 48px 80px; max-width: 1200px; margin: 0 auto;
-  position: relative; overflow: hidden;
-}
-/* Three.js scroll accent (landing hero only) — decorative layer behind the
-   phone mockup, right half on desktop; never intercepts pointer input. */
-.hero-3d { position: absolute; top: 0; right: 0; bottom: 0; width: 52%; z-index: 0; pointer-events: none; opacity: 0.9; }
-.hero-3d canvas { width: 100%; height: 100%; display: block; }
-.hero-content, .hero-visual { position: relative; z-index: 1; }
-@media (max-width: 768px) {
-  .hero-3d { width: 100%; opacity: 0.35; }
 }
 .hero-eyebrow {
   display: inline-flex; align-items: center; gap: 8px;
@@ -843,7 +834,6 @@ a { color: var(--color-primary); text-decoration: none; }
 .rc-status.active { background: rgba(32,201,151,0.12); color: var(--color-primary); }
 .rc-status.inactive { background: rgba(136,136,136,0.12); color: var(--color-muted); }
 .rc-status.frozen { background: rgba(74,144,217,0.14); color: #4A90D9; border: 1px solid rgba(74,144,217,0.45); }
-.rc-status.offline { background: rgba(231,76,60,0.12); color: #E74C3C; border: 1px solid rgba(231,76,60,0.45); }
 .rc-meta { padding: 14px 20px; display: flex; flex-direction: column; gap: 6px; }
 .rc-meta-item { font-size: 13px; color: var(--color-muted); display: flex; align-items: center; gap: 8px; }
 .rc-actions { padding: 14px 20px; display: flex; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--color-border); }

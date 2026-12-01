@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getPlanLabel, getExpiryInfo, formatExpiryDate } from "../../config/plans";
-import { continuePlan, startDemo, resetDemoRestaurant, setRestaurantFrozen, setRestaurantOnline } from "../../config/db";
+import { continuePlan, startDemo, resetDemoRestaurant, setRestaurantFrozen } from "../../config/db";
 import ConfirmModal from "./ConfirmModal";
 
 export default function RestaurantCard({ restaurant, onEdit, onManageStaff, onViewQR, onMapDomain, onManageMenu, onDelete, onViewSettingsLog }) {
@@ -10,20 +10,13 @@ export default function RestaurantCard({ restaurant, onEdit, onManageStaff, onVi
   const [demoStarted, setDemoStarted] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [resetDone, setResetDone] = useState(false);
-  const [confirmAction, setConfirmAction] = useState(null); // "demo" | "reset" | "freeze" | "offline"
+  const [confirmAction, setConfirmAction] = useState(null); // "demo" | "reset" | "freeze"
   // Frozen state lives here so the button + badge update at once; it stays
   // in sync if the parent list refreshes.
   const [frozen, setFrozen] = useState(restaurant.is_frozen === true);
   const [freezing, setFreezing] = useState(false);
   const [freezeDone, setFreezeDone] = useState(false);
   useEffect(() => { setFrozen(restaurant.is_frozen === true); }, [restaurant.is_frozen]);
-  // Online availability — same pattern as frozen, but switching it off
-  // only stops customer ordering (staff logins keep working). Missing
-  // is_online = online.
-  const [online, setOnline] = useState(restaurant.is_online !== false);
-  const [switchingOnline, setSwitchingOnline] = useState(false);
-  const [onlineDone, setOnlineDone] = useState(false);
-  useEffect(() => { setOnline(restaurant.is_online !== false); }, [restaurant.is_online]);
   const expiry = getExpiryInfo(restaurant);
 
   async function handleContinue() {
@@ -109,38 +102,6 @@ export default function RestaurantCard({ restaurant, onEdit, onManageStaff, onVi
     }
   }
 
-  // Switch online availability off: customers see "Currently closed" and
-  // cannot order. Staff logins keep working. Ask first — this stops a
-  // live restaurant's online orders.
-  async function handleGoOffline() {
-    setConfirmAction("offline");
-  }
-
-  async function confirmGoOffline() {
-    setConfirmAction(null);
-    setSwitchingOnline(true);
-    try {
-      await setRestaurantOnline(restaurant.id, false);
-      setOnline(false);
-      setOnlineDone(true);
-      setTimeout(() => setOnlineDone(false), 3000);
-    } finally {
-      setSwitchingOnline(false);
-    }
-  }
-
-  async function handleGoOnline() {
-    setSwitchingOnline(true);
-    try {
-      await setRestaurantOnline(restaurant.id, true);
-      setOnline(true);
-      setOnlineDone(true);
-      setTimeout(() => setOnlineDone(false), 3000);
-    } finally {
-      setSwitchingOnline(false);
-    }
-  }
-
   return (
     <div className={`restaurant-card ${!restaurant.active ? "inactive" : ""}`}>
       <div className="rc-header">
@@ -157,9 +118,6 @@ export default function RestaurantCard({ restaurant, onEdit, onManageStaff, onVi
         </span>
         {frozen && (
           <span className="rc-status frozen">🧊 Frozen</span>
-        )}
-        {!online && (
-          <span className="rc-status offline">🔴 Offline</span>
         )}
       </div>
 
@@ -222,15 +180,6 @@ export default function RestaurantCard({ restaurant, onEdit, onManageStaff, onVi
             🧊 {freezeDone ? "Frozen ✓" : freezing ? "Freezing…" : "Freeze restaurant"}
           </button>
         )}
-        {online ? (
-          <button className="rc-btn" onClick={handleGoOffline} disabled={switchingOnline} title="Stop online orders — customers see Currently closed. Staff logins keep working.">
-            🔴 {onlineDone ? "Offline ✓" : switchingOnline ? "Switching…" : "Go offline"}
-          </button>
-        ) : (
-          <button className="rc-btn" onClick={handleGoOnline} disabled={switchingOnline} title="Switch online ordering back on">
-            🟢 {onlineDone ? "Online ✓" : switchingOnline ? "Switching…" : "Go online"}
-          </button>
-        )}
       </div>
       {confirmAction === "demo" && (
         <ConfirmModal
@@ -258,16 +207,6 @@ export default function RestaurantCard({ restaurant, onEdit, onManageStaff, onVi
           confirmLabel="Freeze restaurant"
           danger
           onConfirm={confirmFreeze}
-          onCancel={() => setConfirmAction(null)}
-        />
-      )}
-      {confirmAction === "offline" && (
-        <ConfirmModal
-          title="Go offline?"
-          message={`Switch ${restaurant.name} offline? Customers will see "Currently closed" and cannot place orders. Staff logins keep working. You can switch it back online anytime.`}
-          confirmLabel="Go offline"
-          danger
-          onConfirm={confirmGoOffline}
           onCancel={() => setConfirmAction(null)}
         />
       )}
