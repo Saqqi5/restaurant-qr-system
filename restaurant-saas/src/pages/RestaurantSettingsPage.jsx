@@ -822,15 +822,15 @@ function PlanUpgradeSection({ restaurantId, restaurantName, currentPlan, platfor
   // The SAQLYN accounts owners pay into (set by the super admin in Platform
   // Settings). Only configured methods are shown.
   const PLATFORM_METHODS = {
-    easypaisa: platformSettings?.platform_easypaisa_number ? {
-      icon: "💚", name: "EasyPaisa", detail: "Send to mobile account:",
-      number: platformSettings.platform_easypaisa_number,
-      accountName: platformSettings.platform_easypaisa_name || "Saqlyn",
+    sadapay: platformSettings?.platform_sadapay_number ? {
+      icon: "💚", name: "SadaPay", detail: "Send to account:",
+      number: platformSettings.platform_sadapay_number,
+      accountName: platformSettings.platform_sadapay_name || "Saqlyn",
     } : null,
-    jazzcash: platformSettings?.platform_jazzcash_number ? {
-      icon: "💜", name: "JazzCash", detail: "Send to mobile account:",
-      number: platformSettings.platform_jazzcash_number,
-      accountName: platformSettings.platform_jazzcash_name || "Saqlyn",
+    nayapay: platformSettings?.platform_nayapay_number ? {
+      icon: "💙", name: "NayaPay", detail: "Send to account:",
+      number: platformSettings.platform_nayapay_number,
+      accountName: platformSettings.platform_nayapay_name || "Saqlyn",
     } : null,
     bank: platformSettings?.platform_bank_iban ? {
       icon: "🏦", name: "Bank Transfer", detail: "IBAN:",

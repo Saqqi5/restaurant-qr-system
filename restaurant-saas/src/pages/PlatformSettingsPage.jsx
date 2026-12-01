@@ -27,10 +27,10 @@ export default function PlatformSettingsPage() {
     basic_backup: DEFAULT_BACKUP_DAYS.basic,
     standard_backup: DEFAULT_BACKUP_DAYS.standard,
     premium_backup: DEFAULT_BACKUP_DAYS.premium,
-    platform_easypaisa_number: "",
-    platform_easypaisa_name: "",
-    platform_jazzcash_number: "",
-    platform_jazzcash_name: "",
+    platform_sadapay_number: "",
+    platform_sadapay_name: "",
+    platform_nayapay_number: "",
+    platform_nayapay_name: "",
     platform_bank_iban: "",
     platform_bank_name: "",
   });
@@ -61,10 +61,10 @@ export default function PlatformSettingsPage() {
             basic_backup: Number(s.basic_backup ?? DEFAULT_BACKUP_DAYS.basic),
             standard_backup: Number(s.standard_backup ?? DEFAULT_BACKUP_DAYS.standard),
             premium_backup: Number(s.premium_backup ?? DEFAULT_BACKUP_DAYS.premium),
-            platform_easypaisa_number: s.platform_easypaisa_number || "",
-            platform_easypaisa_name: s.platform_easypaisa_name || "",
-            platform_jazzcash_number: s.platform_jazzcash_number || "",
-            platform_jazzcash_name: s.platform_jazzcash_name || "",
+            platform_sadapay_number: s.platform_sadapay_number || "",
+            platform_sadapay_name: s.platform_sadapay_name || "",
+            platform_nayapay_number: s.platform_nayapay_number || "",
+            platform_nayapay_name: s.platform_nayapay_name || "",
             platform_bank_iban: s.platform_bank_iban || "",
             platform_bank_name: s.platform_bank_name || "",
           });
@@ -95,10 +95,10 @@ export default function PlatformSettingsPage() {
         basic_backup: Math.max(1, Math.floor(form.basic_backup) || DEFAULT_BACKUP_DAYS.basic),
         standard_backup: Math.max(1, Math.floor(form.standard_backup) || DEFAULT_BACKUP_DAYS.standard),
         premium_backup: Math.max(1, Math.floor(form.premium_backup) || DEFAULT_BACKUP_DAYS.premium),
-        platform_easypaisa_number: form.platform_easypaisa_number.trim(),
-        platform_easypaisa_name: form.platform_easypaisa_name.trim(),
-        platform_jazzcash_number: form.platform_jazzcash_number.trim(),
-        platform_jazzcash_name: form.platform_jazzcash_name.trim(),
+        platform_sadapay_number: form.platform_sadapay_number.trim(),
+        platform_sadapay_name: form.platform_sadapay_name.trim(),
+        platform_nayapay_number: form.platform_nayapay_number.trim(),
+        platform_nayapay_name: form.platform_nayapay_name.trim(),
         platform_bank_iban: form.platform_bank_iban.trim(),
         platform_bank_name: form.platform_bank_name.trim(),
       });
@@ -270,24 +270,24 @@ export default function PlatformSettingsPage() {
             </p>
             <div className="settings-grid">
               <div className="form-group">
-                <label>EasyPaisa Number</label>
-                <input type="text" value={form.platform_easypaisa_number}
-                  onChange={(e) => setForm({ ...form, platform_easypaisa_number: e.target.value })} />
+                <label>SadaPay Number</label>
+                <input type="text" value={form.platform_sadapay_number}
+                  onChange={(e) => setForm({ ...form, platform_sadapay_number: e.target.value })} />
               </div>
               <div className="form-group">
-                <label>EasyPaisa Account Name</label>
-                <input type="text" value={form.platform_easypaisa_name}
-                  onChange={(e) => setForm({ ...form, platform_easypaisa_name: e.target.value })} />
+                <label>SadaPay Account Name</label>
+                <input type="text" value={form.platform_sadapay_name}
+                  onChange={(e) => setForm({ ...form, platform_sadapay_name: e.target.value })} />
               </div>
               <div className="form-group">
-                <label>JazzCash Number</label>
-                <input type="text" value={form.platform_jazzcash_number}
-                  onChange={(e) => setForm({ ...form, platform_jazzcash_number: e.target.value })} />
+                <label>NayaPay Number</label>
+                <input type="text" value={form.platform_nayapay_number}
+                  onChange={(e) => setForm({ ...form, platform_nayapay_number: e.target.value })} />
               </div>
               <div className="form-group">
-                <label>JazzCash Account Name</label>
-                <input type="text" value={form.platform_jazzcash_name}
-                  onChange={(e) => setForm({ ...form, platform_jazzcash_name: e.target.value })} />
+                <label>NayaPay Account Name</label>
+                <input type="text" value={form.platform_nayapay_name}
+                  onChange={(e) => setForm({ ...form, platform_nayapay_name: e.target.value })} />
               </div>
               <div className="form-group">
                 <label>Bank IBAN</label>
