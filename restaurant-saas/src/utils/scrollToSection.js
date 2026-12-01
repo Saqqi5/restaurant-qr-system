@@ -4,8 +4,18 @@
 // jump also does nothing on a repeat click of the same hash, so without
 // this the page just stays where it was scrolled. The short delay lets
 // the router navigation + drawer close settle first.
+//
+// When Lenis smooth scroll is active on the landing page (window.__lenis),
+// route through it so the animated scroll and Lenis stay in sync;
+// otherwise fall back to native smooth scrollIntoView.
 export function scrollToSection(id) {
   setTimeout(() => {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (window.__lenis) {
+      window.__lenis.scrollTo(el);
+    } else {
+      el.scrollIntoView({ behavior: "smooth" });
+    }
   }, 60);
 }

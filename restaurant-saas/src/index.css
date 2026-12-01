@@ -282,6 +282,15 @@ a { color: var(--color-primary); text-decoration: none; }
 .hero {
   display: grid; grid-template-columns: 1fr 1fr; gap: 80px;
   align-items: center; padding: 48px 48px 80px; max-width: 1200px; margin: 0 auto;
+  position: relative; overflow: hidden;
+}
+/* Three.js scroll accent (landing hero only) — decorative layer behind the
+   phone mockup, right half on desktop; never intercepts pointer input. */
+.hero-3d { position: absolute; top: 0; right: 0; bottom: 0; width: 52%; z-index: 0; pointer-events: none; opacity: 0.9; }
+.hero-3d canvas { width: 100%; height: 100%; display: block; }
+.hero-content, .hero-visual { position: relative; z-index: 1; }
+@media (max-width: 768px) {
+  .hero-3d { width: 100%; opacity: 0.35; }
 }
 .hero-eyebrow {
   display: inline-flex; align-items: center; gap: 8px;
