@@ -819,7 +819,24 @@ export default {
     // The binding itself must exist: wrangler.toml [assets] needs
     // binding = "ASSETS" or env.ASSETS is undefined on the live Worker.
     try {
-      return withSecurityHeaders(await env.ASSETS.fetch(request));
+      const assetRes = await env.ASSETS.fetch(request);
+      // Brand/menu images are unhashed filenames served with
+      // `max-age=0, must-revalidate` by default, so a momentary network
+      // drop on a slow connection shows a broken logo. Give /images/ a
+      // 1-day cache: the files change rarely (logo + demo seed photos;
+      // dish photos live in Firestore as data URLs, not files).
+      if (
+        url.pathname.startsWith("/images/") &&
+        assetRes.ok &&
+        (assetRes.headers.get("Content-Type") || "").startsWith("image/")
+      ) {
+        const headers = new Headers(assetRes.headers);
+        headers.set("Cache-Control", "public, max-age=86400");
+        return withSecurityHeaders(
+          new Response(assetRes.body, { status: assetRes.status, headers }),
+        );
+      }
+      return withSecurityHeaders(assetRes);
     } catch {
       try {
         return withSecurityHeaders(

@@ -26,6 +26,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -80,7 +81,16 @@ export default function LoginPage() {
       <LoginDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
       <div className="login-card">
         <div className="login-logo">
-          <img src="/images/saqlyn-logo-tagline.png" alt="SAQLYN — Scan, Order, Pay" className="login-logo-img" />
+          {logoFailed ? (
+            <div className="login-logo-fallback">SAQLYN</div>
+          ) : (
+            <img
+              src="/images/saqlyn-logo-tagline.png"
+              alt="SAQLYN — Scan, Order, Pay"
+              className="login-logo-img"
+              onError={() => setLogoFailed(true)}
+            />
+          )}
           <p>Restaurant Management System</p>
         </div>
 
