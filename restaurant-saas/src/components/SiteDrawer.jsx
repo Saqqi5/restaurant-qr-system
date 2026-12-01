@@ -5,12 +5,13 @@ import { scrollToSection } from "../utils/scrollToSection";
 
 const TELEGRAM = "https://t.me/Saqlyndigital";
 const PORTFOLIO_URL = "https://saqlyn.com/";
-export const APP_VERSION = "4.38";
+export const APP_VERSION = "4.40";
 
 /* Drawer: ONLY the items NOT already in the bottom tab bar.
    Home / Try Demo / Buy a Plan / Staff Login live in the bottom bar,
    so they are NOT repeated here. */
 const MENU_ITEMS = [
+  { label: "Order Online", icon: "🛵", to: "/restaurants" },
   // Homepage sections — absolute paths ("/#demos"), NOT bare "#demos":
   // a bare hash keeps the CURRENT page (/get-started#demos) where no such
   // section exists, so the click did nothing. "/#demos" goes home and

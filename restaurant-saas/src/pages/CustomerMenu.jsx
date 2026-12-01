@@ -149,7 +149,14 @@ export default function CustomerMenu() {
 
   // Home ordering (no table in the link): the customer picks Dine-in
   // (types their table number) or Home Delivery (name/phone/address).
-  const [orderMode, setOrderMode] = useState(null); // null | "dine_in" | "delivery"
+  // Deep link from the public "Order Online" directory: ?mode=delivery
+  // skips the dine-in/delivery chooser and goes straight to delivery
+  // (address form, then menu). The chooser is still shown for plain
+  // /r/{id} links.
+  const [orderMode, setOrderMode] = useState(() => (
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mode") === "delivery"
+      ? "delivery" : null
+  )); // null | "dine_in" | "delivery"
   const [typedTable, setTypedTable] = useState("");
   const [tableConfirmed, setTableConfirmed] = useState(false);
   const [deliveryInfo, setDeliveryInfo] = useState({ name: "", phone: "", address: "" });

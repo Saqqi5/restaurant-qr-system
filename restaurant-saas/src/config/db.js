@@ -29,7 +29,7 @@
  *   - restaurant_id, verified, created_at
  */
 
-import { expiryDateFrom, demoExpiryDateFrom, paidExpiryDateFrom } from "./plans";
+import { expiryDateFrom, demoExpiryDateFrom, paidExpiryDateFrom, canUseDelivery } from "./plans";
 import { DEMO_MENU_SEED } from "./demoMenuSeed";
 
 import {
@@ -376,6 +376,19 @@ export async function getAllRestaurants() {
 export async function getDemoRestaurants() {
   const snap = await getDocs(query(restaurantsCol(), where("is_demo", "==", true)));
   return snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.is_frozen !== true);
+}
+
+// Public "Order Online" directory: real restaurants taking online
+// (delivery) orders. Demos are excluded (real orders would pollute them),
+// and so are frozen / inactive ones. Delivery needs a Premium plan (or a
+// delivery override) AND delivery switched on in Settings. Sorted by
+// name. Restaurant docs are publicly readable, so this is a plain query.
+export async function getOrderableRestaurants() {
+  const snap = await getDocs(restaurantsCol());
+  return snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .filter((r) => !r.is_demo && r.is_frozen !== true && r.active !== false && canUseDelivery(r.plan, r) && r.delivery_enabled === true)
+    .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
 }
 
 export function subscribeToRestaurant(restaurantId, callback) {

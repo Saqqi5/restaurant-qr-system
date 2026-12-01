@@ -100,6 +100,7 @@ export default function LandingPage() {
               Get Started →
             </Link>
             <Link to="/demo" className="btn-hero-secondary">Try Demo</Link>
+            <Link to="/restaurants" className="btn-hero-secondary">🍔 Order Online</Link>
           </div>
           <div className="hero-trust">
             <span>💬 Questions? Chat with us on Telegram — two live demo restaurants below, try the full flow right now.</span>
@@ -446,6 +447,11 @@ const FEATURES = [
     icon: "👥",
     title: "Branch Managers",
     desc: "One manager login above the restaurant admins — every admin option, plus branch switching and an all-branches view.",
+  },
+  {
+    icon: "🛵",
+    title: "Order Online",
+    desc: "Hungry customers find your restaurant on the public ordering page, browse your menu with prices, and order from home — cart, delivery and live order status included.",
   },
 ];
 

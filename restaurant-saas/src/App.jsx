@@ -17,6 +17,7 @@ import LandingPage from "./pages/LandingPage";
 import GetStarted from "./pages/GetStarted";
 import DemoPage from "./pages/DemoPage";
 import ContactPage from "./pages/ContactPage";
+import RestaurantsPage from "./pages/RestaurantsPage";
 import CustomerMenu from "./pages/CustomerMenu";
 import LoginPage from "./pages/LoginPage";
 import SuperAdminDashboard from "./pages/SuperAdminDashboard";
@@ -139,6 +140,7 @@ export default function App() {
           <Route path="/get-started" element={<GetStarted />} />
           <Route path="/demo" element={<DemoPage />} />
           <Route path="/contact" element={<ContactPage />} />
+          <Route path="/restaurants" element={<RestaurantsPage />} />
 
           {/* ── Customer Menu (SaaS path) ──────────────────── */}
           <Route path="/r/:restaurantId" element={
