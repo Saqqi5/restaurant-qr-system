@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getDocs } from "firebase/firestore";
 import { getDemoRestaurants, menuCol, sortMenuItems } from "../config/db";
@@ -13,6 +13,9 @@ import SplitText from "../components/react-bits/SplitText/SplitText";
 import FadeContent from "../components/react-bits/FadeContent/FadeContent";
 import SpotlightCard from "../components/react-bits/SpotlightCard/SpotlightCard";
 import { scrollToSection } from "../utils/scrollToSection";
+
+// Three.js hero accent — lazy so `three` never enters the initial bundle.
+const HeroThree = lazy(() => import("../components/landing/HeroThree"));
 
 // Sales go through Telegram — restaurants contact Saqlain directly,
 // and the administrator creates the restaurant (incl. the 7-day trial).
@@ -53,6 +56,34 @@ export default function LandingPage() {
     })();
     return () => { cancelled = true; };
   }, []);
+
+  // Lenis smooth scroll — landing page only. Destroyed on unmount so the
+  // rest of the app (menu, dashboards, login) keeps native scrolling.
+  // Reduced-motion users keep native scroll.
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    let lenis = null;
+    let rafId = 0;
+    let cancelled = false;
+    (async () => {
+      const { default: Lenis } = await import("lenis");
+      if (cancelled) return;
+      lenis = new Lenis({ lerp: 0.1 });
+      window.__lenis = lenis;
+      const raf = (time) => {
+        lenis.raf(time);
+        rafId = requestAnimationFrame(raf);
+      };
+      rafId = requestAnimationFrame(raf);
+    })();
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+      lenis?.destroy();
+      if (window.__lenis === lenis) delete window.__lenis;
+    };
+  }, []);
+
   // The demo cards keep their hand-written taglines. Only the two sample
   // demos are ever listed — customer restaurants are never shown here.
   // A demo whose restaurant no longer exists is hidden. Before the live
@@ -78,6 +109,9 @@ export default function LandingPage() {
 
       {/* Hero */}
       <section className="hero">
+        <Suspense fallback={null}>
+          <HeroThree />
+        </Suspense>
         <div className="hero-content">
           <div className="hero-eyebrow">
             <span className="hero-eyebrow-dot" />
