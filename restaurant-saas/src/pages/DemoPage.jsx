@@ -6,6 +6,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { resetDemoForVisitor } from "../config/db";
 import SplitText from "../components/react-bits/SplitText/SplitText";
 import FadeContent from "../components/react-bits/FadeContent/FadeContent";
+import QrCode from "../components/QrCode";
 
 // Public live demo — REAL restaurants running on SAQLYN, not a video.
 // The guided walkthrough below takes a visitor through the whole loop
@@ -59,7 +60,6 @@ export default function DemoPage() {
 
   const selected = RESTAURANTS.find((r) => r.key === selectedKey) || RESTAURANTS[0];
   const menuUrl = `${APP_URL}/r/${selected.id}?table=1`;
-  const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(menuUrl)}&format=png&qzone=2`;
 
   async function copy(text, key) {
     try {
@@ -108,7 +108,7 @@ export default function DemoPage() {
       text: `Scan the QR or open the menu — ${selected.name}, Table 1. No login, no app needed.`,
       action: (
         <>
-          <img className="demo-qr" src={qrSrc} alt={`QR code for the ${selected.name} demo menu`} width="240" height="240" />
+          <QrCode className="demo-qr" value={menuUrl} alt={`QR code for the ${selected.name} demo menu`} size={240} />
           <div className="gs-actions">
             <a className="btn-primary" href={menuUrl}>Open demo menu →</a>
           </div>

@@ -2,10 +2,11 @@ import { useState, useRef, useEffect } from "react";
 import { buildQrUrl, buildDeliveryUrl } from "../../config/tenantResolver";
 import { getRestaurant } from "../../config/db";
 import { canUseDelivery } from "../../config/plans";
+import QrCode, { generateQrDataUrl } from "../QrCode";
 
-// We use the qrcode library approach but build our own simple SVG QR
-// In production, install: npm install qrcode
-// For now, we use a public QR API fallback
+// QR codes are generated locally in the browser (see QrCode.jsx) —
+// the old api.qrserver.com images failed on slow or restricted
+// networks, so nothing here fetches a QR from a server anymore.
 
 export default function QRModal({ restaurant, onClose }) {
   const [selectedTable, setSelectedTable] = useState(1);
@@ -19,16 +20,15 @@ export default function QRModal({ restaurant, onClose }) {
   const displayName = doc?.name || restaurant?.name || "Restaurant";
 
   const qrUrl = buildQrUrl(restaurant?.id, selectedTable, "saas", customDomain);
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=${qrSize}x${qrSize}&data=${encodeURIComponent(qrUrl)}&format=png&qzone=2`;
   // Home-delivery QR: the menu link without a table — customers land on
   // the Dine-in / Home Delivery choice screen.
   const deliveryOffered = canUseDelivery(doc?.plan ?? restaurant?.plan, doc ?? restaurant) && doc?.delivery_enabled === true;
   const deliveryUrl = buildDeliveryUrl(restaurant?.id, "saas", customDomain);
-  const deliveryQrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=${qrSize}x${qrSize}&data=${encodeURIComponent(deliveryUrl)}&format=png&qzone=2`;
 
-  function downloadQR() {
+  async function downloadQR() {
+    const dataUrl = await generateQrDataUrl(qrUrl, qrSize);
     const link = document.createElement("a");
-    link.href = qrImageUrl;
+    link.href = dataUrl;
     link.download = `table-${selectedTable}-qr.png`;
     link.click();
   }
@@ -50,7 +50,7 @@ export default function QRModal({ restaurant, onClose }) {
 
     for (let i = 1; i <= tableCount; i++) {
       const url = buildQrUrl(restaurant?.id, i, "saas", customDomain);
-      const imgSrc = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(url)}&format=png&qzone=2`;
+      const imgSrc = await generateQrDataUrl(url, 160);
       html += `<div class="qr-cell">
         <img src="${imgSrc}" alt="Table ${i} QR" />
         <h2>Table ${i}</h2>
@@ -103,8 +103,9 @@ export default function QRModal({ restaurant, onClose }) {
               <div className="qr-card-header">
                 <span className="qr-restaurant-name">{restaurant?.name || "Restaurant"}</span>
               </div>
-              <img
-                src={qrImageUrl}
+              <QrCode
+                value={qrUrl}
+                size={qrSize}
                 alt={`Table ${selectedTable} QR Code`}
                 className="qr-image"
               />
@@ -142,7 +143,7 @@ export default function QRModal({ restaurant, onClose }) {
                 <div className="qr-card-header">
                   <span className="qr-restaurant-name">{restaurant?.name || "Restaurant"}</span>
                 </div>
-                <img src={deliveryQrImageUrl} alt="Home Delivery QR Code" className="qr-image" />
+                <QrCode value={deliveryUrl} size={qrSize} alt="Home Delivery QR Code" className="qr-image" />
                 <div className="qr-table-label">🛵 Home Delivery</div>
                 <div className="qr-url">{deliveryUrl}</div>
               </div>

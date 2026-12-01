@@ -7,6 +7,7 @@ import { getRestaurant } from "../config/db";
 import { buildQrUrl } from "../config/tenantResolver";
 import AdminLayout from "../components/admin/AdminLayout";
 import BranchRequired from "../components/admin/BranchRequired";
+import QrCode from "../components/QrCode";
 import { useDemoScope } from "../hooks/useDemoScope";
 
 const TABLE_STATUS = {
@@ -261,12 +262,10 @@ export default function TableManagementPage() {
             </div>
 
             <div className="tdp-qr">
-              <img
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(
-                  buildQrUrl(restaurantId, selectedTable, "saas", restaurant?.custom_domain)
-                )}&qzone=1`}
+              <QrCode
+                value={buildQrUrl(restaurantId, selectedTable, "saas", restaurant?.custom_domain)}
+                size={100}
                 alt="QR"
-                width={100} height={100}
                 style={{ borderRadius: 8 }}
               />
               <p className="tdp-qr-label">Scan to order</p>

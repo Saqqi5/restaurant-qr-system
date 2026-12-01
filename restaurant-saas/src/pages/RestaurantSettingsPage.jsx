@@ -8,6 +8,7 @@ import { downscaleImage } from "../utils/image";
 import AdminLayout from "../components/admin/AdminLayout";
 import BranchRequired from "../components/admin/BranchRequired";
 import PlanPrice from "../components/PlanPrice";
+import QrCode from "../components/QrCode";
 
 // Human-readable labels for the settings log (super admin only).
 const SETTING_LABELS = {
@@ -1034,8 +1035,9 @@ function PlanUpgradeSection({ restaurantId, restaurantName, currentPlan, platfor
                     <div className="payment-method-detail" style={{ marginTop: 8 }}>
                       Account Name: <strong>{activeMethod.accountName}</strong>
                     </div>
-                    <img
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(activeMethod.number)}&format=png&qzone=2`}
+                    <QrCode
+                      value={activeMethod.number}
+                      size={160}
                       alt={`${activeMethod.name} payment QR code`}
                       className="payment-qr"
                     />
