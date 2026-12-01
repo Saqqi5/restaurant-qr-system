@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Browser } from "@capacitor/browser";
 
 const TELEGRAM = "https://t.me/Saqlyndigital";
-export const APP_VERSION = "4.37";
+const PORTFOLIO_URL = "https://saqlyn.com/";
+export const APP_VERSION = "4.38";
 
 /* Drawer: ONLY the items NOT already in the bottom tab bar.
    Home / Try Demo / Buy a Plan / Staff Login live in the bottom bar,
@@ -28,6 +29,14 @@ async function openTelegram() {
     await Browser.open({ url: TELEGRAM });
   } catch (e) {
     window.open(TELEGRAM, "_blank", "noopener");
+  }
+}
+
+async function openExternal(url) {
+  try {
+    await Browser.open({ url });
+  } catch (e) {
+    window.open(url, "_blank", "noopener");
   }
 }
 
@@ -119,7 +128,20 @@ export default function SiteDrawer({ open, onClose }) {
               and cash counter see it live, and the bill is cleared with
               payment proof.
             </p>
-            <p className="cap-about-text">Made by Saqlyn Digital Services.</p>
+            <p className="cap-about-text">
+              Made by{" "}
+              <a
+                className="cap-about-link"
+                href={PORTFOLIO_URL}
+                onClick={(e) => {
+                  e.preventDefault();
+                  openExternal(PORTFOLIO_URL);
+                }}
+              >
+                Saqlyn Digital Services
+              </a>
+              .
+            </p>
             <button className="cap-about-telegram" onClick={openTelegram}>
               💬 Contact on Telegram
             </button>

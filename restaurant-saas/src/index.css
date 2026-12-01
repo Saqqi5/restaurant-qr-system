@@ -2133,6 +2133,8 @@ html.capacitor-app { zoom: 1.12; }
 /* Shown instead of the logo image if it ever fails to load, so the header
    never shows a broken-image icon. */
 .login-logo-fallback { font-family: var(--font); font-size: 34px; font-weight: 800; letter-spacing: 0.08em; color: var(--color-primary); text-align: center; margin: 0 auto 4px; }
+/* "Made by Saqlyn Digital Services" link in the login + site drawer About views. */
+.login-drawer-link, .cap-about-link { color: var(--color-primary); text-decoration: underline; cursor: pointer; }
 
 /* Capacitor app: header frozen BELOW the status bar, on every page.
    The native StatusBar overlay call does not take effect on every device,

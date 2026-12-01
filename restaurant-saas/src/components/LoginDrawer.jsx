@@ -140,7 +140,20 @@ export default function LoginDrawer({ open, onClose }) {
               and cash counter see it live, and the bill is cleared with
               payment proof.
             </p>
-            <p className="login-drawer-text">Made by Saqlyn Digital Services.</p>
+            <p className="login-drawer-text">
+              Made by{" "}
+              <a
+                className="login-drawer-link"
+                href={PORTFOLIO_URL}
+                onClick={(e) => {
+                  e.preventDefault();
+                  openExternal(PORTFOLIO_URL);
+                }}
+              >
+                Saqlyn Digital Services
+              </a>
+              .
+            </p>
             <p className="login-drawer-text">Version {APP_VERSION}</p>
           </div>
         )}
