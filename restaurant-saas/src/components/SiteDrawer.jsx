@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Browser } from "@capacitor/browser";
+import { scrollToSection } from "../utils/scrollToSection";
 
 const TELEGRAM = "https://t.me/Saqlyndigital";
 const PORTFOLIO_URL = "https://saqlyn.com/";
@@ -88,7 +89,10 @@ export default function SiteDrawer({ open, onClose }) {
               key={item.label}
               className="cap-drawer-item"
               to={item.href}
-              onClick={onClose}
+              onClick={() => {
+                onClose();
+                scrollToSection(item.href.split("#")[1]);
+              }}
             >
               <span className="cap-drawer-icon">{item.icon}</span>
               {item.label}

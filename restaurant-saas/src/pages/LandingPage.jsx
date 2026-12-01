@@ -12,6 +12,7 @@ import GradientText from "../components/react-bits/GradientText/GradientText";
 import SplitText from "../components/react-bits/SplitText/SplitText";
 import FadeContent from "../components/react-bits/FadeContent/FadeContent";
 import SpotlightCard from "../components/react-bits/SpotlightCard/SpotlightCard";
+import { scrollToSection } from "../utils/scrollToSection";
 
 // Sales go through Telegram — restaurants contact Saqlain directly,
 // and the administrator creates the restaurant (incl. the 7-day trial).
@@ -275,8 +276,8 @@ export default function LandingPage() {
             </div>
           </div>
           <div className="footer-links">
-            <a href="#features" className="footer-link">Features</a>
-            <a href="#pricing" className="footer-link">Pricing</a>
+            <a href="#features" className="footer-link" onClick={() => scrollToSection("features")}>Features</a>
+            <a href="#pricing" className="footer-link" onClick={() => scrollToSection("pricing")}>Pricing</a>
             <a href={TELEGRAM} target="_blank" rel="noreferrer" className="footer-link">💬 Telegram</a>
             <Link to="/login" className="footer-link">Staff Login</Link>
           </div>
