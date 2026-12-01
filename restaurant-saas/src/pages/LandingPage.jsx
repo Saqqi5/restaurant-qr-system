@@ -12,6 +12,7 @@ import GradientText from "../components/react-bits/GradientText/GradientText";
 import SplitText from "../components/react-bits/SplitText/SplitText";
 import FadeContent from "../components/react-bits/FadeContent/FadeContent";
 import SpotlightCard from "../components/react-bits/SpotlightCard/SpotlightCard";
+import BouncingDotText from "../components/react-bits/BouncingDotText/BouncingDotText";
 
 // Sales go through Telegram — restaurants contact Saqlain directly,
 // and the administrator creates the restaurant (incl. the 7-day trial).
@@ -79,8 +80,7 @@ export default function LandingPage() {
       <section className="hero">
         <div className="hero-content">
           <div className="hero-eyebrow">
-            <span className="hero-eyebrow-dot" />
-            QR-Based Restaurant Management System
+            <BouncingDotText text="QR-Based Restaurant Management System" />
           </div>
           <h1 className="hero-title">
             <SplitText tag="span" text="Scan. Order. Pay." delay={40} duration={1} splitType="chars" textAlign="left" />
