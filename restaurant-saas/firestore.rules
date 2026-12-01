@@ -180,6 +180,12 @@ service cloud.firestore {
     function frozenUnchanged() {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_frozen']);
     }
+    // Public ordering is a super-admin-only switch (like the freeze flag):
+    // a general admin or branch manager must not be able to list their own
+    // restaurant on the public directory, or take it off it.
+    function publicOrderingUnchanged() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['public_ordering']);
+    }
     // A restaurant's general admin may never set their own custom domain —
     // only the super admin (or the Worker) links one, after it is bought
     // and attached. They MAY request one (domain_request) — that is the
@@ -239,8 +245,8 @@ service cloud.firestore {
       // A branch manager may update their branches the same way (his
       // 2026-11-19 correction — the manager gets Settings too).
       allow update: if isSuperAdmin()
-        || (isGeneralAdmin(restaurantId) && planUnchanged() && tableCountWithinLimit() && trialFieldsUnchanged() && frozenUnchanged() && customDomainUnchanged())
-        || (isBranchManager(restaurantId) && planUnchanged() && tableCountWithinLimit() && trialFieldsUnchanged() && frozenUnchanged() && customDomainUnchanged());
+        || (isGeneralAdmin(restaurantId) && planUnchanged() && tableCountWithinLimit() && trialFieldsUnchanged() && frozenUnchanged() && publicOrderingUnchanged() && customDomainUnchanged())
+        || (isBranchManager(restaurantId) && planUnchanged() && tableCountWithinLimit() && trialFieldsUnchanged() && frozenUnchanged() && publicOrderingUnchanged() && customDomainUnchanged());
 
       // ── Settings activity log ───────────────────────────────────
       // Every Settings save by the restaurant admin or the branch manager

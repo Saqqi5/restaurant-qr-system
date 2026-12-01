@@ -379,15 +379,17 @@ export async function getDemoRestaurants() {
 }
 
 // Public "Order Online" directory: real restaurants taking online
-// (delivery) orders. Demos are excluded (real orders would pollute them),
-// and so are frozen / inactive ones. Delivery needs a Premium plan (or a
-// delivery override) AND delivery switched on in Settings. Sorted by
-// name. Restaurant docs are publicly readable, so this is a plain query.
+// (delivery) orders. A restaurant appears ONLY when the super admin has
+// ticked "Public ordering enabled" for it — delivery alone does not list
+// it. Demos are excluded (real orders would pollute them), and so are
+// frozen / inactive ones. Delivery needs a Premium plan (or a delivery
+// override) AND delivery switched on in Settings. Sorted by name.
+// Restaurant docs are publicly readable, so this is a plain query.
 export async function getOrderableRestaurants() {
   const snap = await getDocs(restaurantsCol());
   return snap.docs
     .map((d) => ({ id: d.id, ...d.data() }))
-    .filter((r) => !r.is_demo && r.is_frozen !== true && r.active !== false && canUseDelivery(r.plan, r) && r.delivery_enabled === true)
+    .filter((r) => !r.is_demo && r.is_frozen !== true && r.active !== false && r.public_ordering === true && canUseDelivery(r.plan, r) && r.delivery_enabled === true)
     .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
 }
 

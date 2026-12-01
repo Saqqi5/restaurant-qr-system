@@ -578,6 +578,9 @@ function EditRestaurantModal({ restaurant, owners = [], onClose, onSave }) {
     promo_end: restaurant.promo_end || "",
     order_taker_enabled: restaurant.order_taker_enabled === true,
     delivery_override: restaurant.delivery_override === true,
+    // Public ordering is a super-admin-only switch: only restaurants with
+    // this ticked appear on the public "Order Online" directory.
+    public_ordering: restaurant.public_ordering === true,
     ownerId: linkedOwnerId,
     prevOwnerId: linkedOwnerId,
     theme: restaurant.theme || { ...DEFAULT_THEME },
@@ -799,6 +802,14 @@ function EditRestaurantModal({ restaurant, owners = [], onClose, onSave }) {
               Home Delivery enabled
             </label>
             <p className="form-hint">Premium plans include Home Delivery. Tick this to enable it for this restaurant even on a lower plan.</p>
+          </div>
+          <div className="form-group-inline">
+            <label>
+              <input type="checkbox" checked={!!form.public_ordering}
+                onChange={(e) => setForm({ ...form, public_ordering: e.target.checked })} />
+              Public ordering enabled
+            </label>
+            <p className="form-hint">List this restaurant on the public "Order Online" page so customers can find it and order from home. Only the super admin can switch this on — restaurants stay hidden until you tick it.</p>
           </div>
           <div className="form-group">
             <label>🏪 Branch owner — one login for several branches</label>

@@ -100,7 +100,6 @@ export default function LandingPage() {
               Get Started →
             </Link>
             <Link to="/demo" className="btn-hero-secondary">Try Demo</Link>
-            <Link to="/restaurants" className="btn-hero-secondary">🍔 Order Online</Link>
           </div>
           <div className="hero-trust">
             <span>💬 Questions? Chat with us on Telegram — two live demo restaurants below, try the full flow right now.</span>

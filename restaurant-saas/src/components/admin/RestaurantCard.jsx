@@ -119,6 +119,9 @@ export default function RestaurantCard({ restaurant, onEdit, onManageStaff, onVi
         {frozen && (
           <span className="rc-status frozen">🧊 Frozen</span>
         )}
+        {restaurant.public_ordering === true && (
+          <span className="rc-status public">🌐 Public ordering</span>
+        )}
       </div>
 
       <div className="rc-meta">
