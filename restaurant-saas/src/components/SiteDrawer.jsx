@@ -114,7 +114,7 @@ export default function SiteDrawer({ open, onClose }) {
             <div className="cap-about-title">Table QR</div>
             <div className="cap-about-version">Version {APP_VERSION}</div>
             <p className="cap-about-text">
-              Scan. Order. Pay. — a QR code ordering system for restaurants.
+              Scan. Order. Pay. — a QR-based restaurant management system for restaurants.
               Customers scan the QR code at their table to order, the kitchen
               and cash counter see it live, and the bill is cleared with
               payment proof.

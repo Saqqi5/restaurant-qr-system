@@ -135,7 +135,7 @@ export default function LoginDrawer({ open, onClose }) {
           <div className="login-drawer-panel">
             <div className="login-drawer-title">About Table QR</div>
             <p className="login-drawer-text">
-              Scan. Order. Pay. — a QR code ordering system for restaurants.
+              Scan. Order. Pay. — a QR-based restaurant management system for restaurants.
               Customers scan the QR code at their table to order, the kitchen
               and cash counter see it live, and the bill is cleared with
               payment proof.
