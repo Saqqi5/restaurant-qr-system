@@ -80,7 +80,7 @@ export default function LandingPage() {
         <div className="hero-content">
           <div className="hero-eyebrow">
             <span className="hero-eyebrow-dot" />
-            QR-Based Restaurant Ordering
+            QR-Based Restaurant Management System
           </div>
           <h1 className="hero-title">
             <SplitText tag="span" text="Scan. Order. Pay." delay={40} duration={1} splitType="chars" textAlign="left" />
