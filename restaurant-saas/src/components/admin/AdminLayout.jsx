@@ -5,6 +5,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import ChangePasswordModal from "./ChangePasswordModal";
 import SplitText from "../react-bits/SplitText/SplitText";
 import FadeContent from "../react-bits/FadeContent/FadeContent";
+import { useDemoScope } from "../../hooks/useDemoScope";
 
 export default function AdminLayout({ children, title, subtitle, onLogout, userProfile, compact }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -21,9 +22,12 @@ export default function AdminLayout({ children, title, subtitle, onLogout, userP
   // combined All-branches view (branch manager only).
   const { restaurantId, branches, activeRestaurantId, setActiveRestaurantId, isMultiBranch } = useAuth();
   const isSuperAdmin = userProfile?.role === "super_admin";
+  // Demo isolation: the pending-proofs bell counts only this demo
+  // login's own browser's proofs. undefined while auth loads.
+  const demoScope = useDemoScope();
 
   useEffect(() => {
-    if (!restaurantId || isSuperAdmin) return;
+    if (!restaurantId || isSuperAdmin || demoScope === undefined) return;
     if (restaurantId === "all") {
       // Combined view: SAQLYN green, no single branch name or theme; the
       // bell counts pending proofs across all branches.
@@ -39,7 +43,7 @@ export default function AdminLayout({ children, title, subtitle, onLogout, userP
           }
           return pending.length;
         });
-      });
+      }, { demoSessionId: demoScope });
       return unsub;
     }
     // The restaurant's own brand colours theme the whole staff panel —
@@ -60,9 +64,9 @@ export default function AdminLayout({ children, title, subtitle, onLogout, userP
         }
         return pending.length;
       });
-    });
+    }, { demoSessionId: demoScope });
     return unsub;
-  }, [restaurantId, isSuperAdmin, branches]);
+  }, [restaurantId, isSuperAdmin, branches, demoScope]);
 
   const pendingCount = pendingPayments.length;
 

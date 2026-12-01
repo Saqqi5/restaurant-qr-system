@@ -1,5 +1,7 @@
 // Cloudflare Worker for the Restaurant QR System.
 // Serves the Vite SPA (static assets) and the /api/admin/* endpoints.
+
+import { DEMO_MENU_SEED } from "./config/demoMenuSeed.js";
 //
 // The reset-password endpoint lets ONLY the super admin reset a staff
 // member's password with one click. The browser Firebase SDK cannot change
@@ -743,6 +745,177 @@ async function handleDomainUnlink(request, env) {
   }
 }
 
+// ── Visitor demo reset (PUBLIC — no login) ────────────────────────────
+// The Live demo page's "Reset demo" button. Anyone may call it, but ONLY
+// for a DEMO restaurant: the doc's is_demo flag is checked server-side
+// with the service account, and anything else gets a 403. At most once
+// every 5 minutes per restaurant (last_demo_reset_at on the doc), so one
+// visitor cannot keep wiping the demo while another is mid-walkthrough.
+// What it clears: orders, waiter calls, reviews, food payments and plan
+// payments for that restaurant. The menu is restored, not wiped: dishes
+// visitors added are deleted and any missing seed dish is written back,
+// so the menu never goes empty mid-reset. Visitor data is disposable by
+// design — this never touches a real restaurant.
+const DEMO_RESET_COOLDOWN_MS = 5 * 60 * 1000;
+
+function fsValue(v) {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === "string") return { stringValue: v };
+  if (typeof v === "boolean") return { booleanValue: v };
+  if (typeof v === "number") {
+    return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  }
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(fsValue) } };
+  if (typeof v === "object") return { mapValue: { fields: fsFields(v) } };
+  return { stringValue: String(v) };
+}
+
+function fsFields(obj) {
+  const fields = {};
+  for (const [k, v] of Object.entries(obj || {})) fields[k] = fsValue(v);
+  return fields;
+}
+
+async function fsAuthed(token, path, init = {}) {
+  const res = await fetch(`${FIRESTORE_BASE}${path}`, {
+    ...init,
+    headers: { ...(init.headers || {}), Authorization: `Bearer ${token}` },
+  });
+  return res;
+}
+
+async function handleDemoReset(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "Invalid request." }, 400);
+  }
+  const restaurantId = typeof body?.restaurantId === "string" ? body.restaurantId.trim() : "";
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(restaurantId)) {
+    return json({ error: "Missing restaurant." }, 400);
+  }
+
+  let accessToken;
+  try {
+    accessToken = await getServiceAccessToken(env);
+  } catch (e) {
+    return json({ error: e.message || "Demo reset is not set up yet." }, 500);
+  }
+
+  // The restaurant must exist AND be a demo restaurant — anything else
+  // is refused, so this endpoint can never touch a real restaurant.
+  const docRes = await fsAuthed(accessToken, `/restaurants/${restaurantId}`);
+  if (docRes.status === 404) return json({ error: "Restaurant not found." }, 404);
+  if (!docRes.ok) return json({ error: "Could not read the restaurant." }, 500);
+  const doc = await docRes.json();
+  if (doc.fields?.is_demo?.booleanValue !== true) {
+    return json({ error: "Only demo restaurants can be reset." }, 403);
+  }
+  const lastResetMs = doc.fields?.last_demo_reset_at?.timestampValue
+    ? Date.parse(doc.fields.last_demo_reset_at.timestampValue)
+    : 0;
+  const sinceReset = Date.now() - lastResetMs;
+  if (sinceReset < DEMO_RESET_COOLDOWN_MS) {
+    const waitSec = Math.ceil((DEMO_RESET_COOLDOWN_MS - sinceReset) / 1000);
+    return json({ error: `Demo was reset recently. Try again in ${waitSec} seconds.`, retryAfterSeconds: waitSec }, 429);
+  }
+
+  const docName = (collection, id) =>
+    `projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/restaurants/${restaurantId}/${collection}/${id}`;
+  const counts = { deletedOrders: 0, deletedCalls: 0, deletedReviews: 0, deletedPayments: 0, deletedPlanPayments: 0, deletedMenuItems: 0, restoredMenuItems: 0 };
+
+  async function batchDelete(names) {
+    for (let i = 0; i < names.length; i += 400) {
+      const chunk = names.slice(i, i + 400);
+      const res = await fsAuthed(accessToken, ":batchWrite", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ writes: chunk.map((name) => ({ delete: name })) }),
+      });
+      if (!res.ok) throw new Error("Could not delete demo data.");
+    }
+  }
+
+  async function listCollection(collection) {
+    const res = await fsAuthed(accessToken, `/restaurants/${restaurantId}/${collection}?pageSize=500`);
+    if (!res.ok) throw new Error(`Could not list ${collection}.`);
+    const data = await res.json();
+    return (data.documents || []).map((d) => d.name);
+  }
+
+  // Orders, waiter calls, reviews: whole subcollections, all visitor data.
+  for (const [collection, key] of [["orders", "deletedOrders"], ["waiter_calls", "deletedCalls"], ["reviews", "deletedReviews"]]) {
+    const names = await listCollection(collection);
+    await batchDelete(names);
+    counts[key] = names.length;
+  }
+
+  // Food payments + plan payments: top-level collections, found by query.
+  async function deleteByRestaurant(collectionId, key) {
+    const res = await fsAuthed(accessToken, ":runQuery", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId }],
+          where: { fieldFilter: { field: { fieldPath: "restaurantId" }, op: "EQUAL", value: { stringValue: restaurantId } } },
+        },
+      }),
+    });
+    if (!res.ok) throw new Error(`Could not list ${collectionId}.`);
+    const rows = await res.json();
+    const names = rows.filter((r) => r.document).map((r) => r.document.name);
+    await batchDelete(names);
+    counts[key] = names.length;
+  }
+  await deleteByRestaurant("payments", "deletedPayments");
+  await deleteByRestaurant("plan_payments", "deletedPlanPayments");
+
+  // Menu: delete dishes visitors added, restore any missing seed dish.
+  // Seed dishes can never be server-deleted by a visitor (demo deletes
+  // are per-browser), but the restore covers the 2026-11-19 wipe case.
+  const seed = DEMO_MENU_SEED[restaurantId] || [];
+  const seedById = new Map(seed.map((item) => [item.id, item]));
+  const menuNames = await listCollection("menu");
+  const menuIds = new Set(menuNames.map((n) => n.split("/").pop()));
+  const extraNames = menuNames.filter((n) => !seedById.has(n.split("/").pop()));
+  await batchDelete(extraNames);
+  counts.deletedMenuItems = extraNames.length;
+  const missing = seed.filter((item) => !menuIds.has(item.id));
+  if (missing.length) {
+    const writes = missing.map((item) => ({
+      update: {
+        name: `projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/restaurants/${restaurantId}/menu/${item.id}`,
+        fields: fsFields(item),
+      },
+    }));
+    for (let i = 0; i < writes.length; i += 400) {
+      const res = await fsAuthed(accessToken, ":batchWrite", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ writes: writes.slice(i, i + 400) }),
+      });
+      if (!res.ok) throw new Error("Could not restore the demo menu.");
+    }
+    counts.restoredMenuItems = missing.length;
+  }
+
+  // Stamp the cooldown on the restaurant doc.
+  const patchRes = await fsAuthed(
+    accessToken,
+    `/restaurants/${restaurantId}?updateMask.fieldPaths=last_demo_reset_at`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fields: { last_demo_reset_at: { timestampValue: new Date().toISOString() } } }),
+    },
+  );
+  if (!patchRes.ok) throw new Error("Could not stamp the reset time.");
+
+  return json({ ok: true, ...counts, retryAfterSeconds: DEMO_RESET_COOLDOWN_MS / 1000 });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -764,8 +937,10 @@ export default {
       });
     }
     // Rate-limit admin POSTs (see adminRateLimited above). Preflight
-    // OPTIONS already returned above and is never limited.
-    if (url.pathname.startsWith("/api/admin/") && request.method === "POST") {
+    // OPTIONS already returned above and is never limited. The public
+    // demo reset gets the same per-IP limit on top of its own 5-minute
+    // per-restaurant cooldown (see handleDemoReset).
+    if ((url.pathname.startsWith("/api/admin/") || url.pathname === "/api/demo/reset") && request.method === "POST") {
       const ip =
         request.headers.get("cf-connecting-ip") ||
         (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() ||
@@ -791,6 +966,17 @@ export default {
         return withCors(request, await handleUpdateStaff(request, env));
       } catch (e) {
         return withCors(request, json({ error: e?.message || "Staff update failed." }, 500));
+      }
+    }
+    // Public demo reset (no login) — the Live demo page's "Reset demo"
+    // button. Restricted server-side to demo restaurants + a 5-minute
+    // cooldown per restaurant (see handleDemoReset).
+    if (url.pathname === "/api/demo/reset") {
+      if (request.method !== "POST") return withCors(request, json({ error: "Method not allowed." }, 405));
+      try {
+        return withCors(request, await handleDemoReset(request, env));
+      } catch (e) {
+        return withCors(request, json({ error: e?.message || "Demo reset failed." }, 500));
       }
     }
     const domainHandlers = {

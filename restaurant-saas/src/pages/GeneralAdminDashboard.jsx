@@ -10,6 +10,7 @@ import {
   verifyPayment
 } from "../config/db";
 import { formatPrice, useRestaurantCurrency } from "../utils/currency";
+import { useDemoScope } from "../hooks/useDemoScope";
 import { cleanupExpiredDemoItems, isExpiredDemoItem, getOrderPayable, isItemPromoActive, getItemPrice } from "../config/db";
 import { hideDemoDish, unhideDemoDish, getDemoHiddenDishes } from "../utils/session";
 import { formatExpiryDate, getPlanLabel, getMenuItemLimit, getBackupDays, getExpiryInfo, isOrderWithinRetention } from "../config/plans";
@@ -36,6 +37,10 @@ const ALL_TABS = ["menu", "orders", "payments", "analytics", "reviews", "staff",
 
 export default function GeneralAdminDashboard() {
   const { userProfile, restaurantId, logout, trialInfo, branches, accessibleRestaurantIds } = useAuth();
+  // Demo isolation: a demo login sees only its own browser's orders,
+  // proofs and reviews. undefined while auth loads — the subscription
+  // below waits for it.
+  const demoScope = useDemoScope();
   const TABS = ALL_TABS;
   // "all" = the combined All-branches view (one login, every branch).
   // Menu, staff and QR are per-branch, so those tabs ask for a branch;
@@ -59,7 +64,7 @@ export default function GeneralAdminDashboard() {
   const { toasts, dismiss } = useNotifications(
     isAllBranches ? accessibleRestaurantIds : restaurantId,
     true,
-    { restaurantNames: branchNames, onServed: true }
+    { restaurantNames: branchNames, onServed: true, demoSessionId: demoScope }
   );
   // Orders summary filter (his 2026-11-19 order): tap a stage box above
   // the orders list to show only that stage; null = all orders. (The
@@ -97,13 +102,13 @@ export default function GeneralAdminDashboard() {
   useEffect(() => subscribeToPlatformSettings(setPlatformLimits), []);
 
   useEffect(() => {
-    if (!restaurantId) return;
+    if (!restaurantId || demoScope === undefined) return;
     if (isAllBranches) {
       // Combined view: live orders + proofs from every branch, merged.
       // No single menu / staff / restaurant doc — those tabs ask for a branch.
-      const unsubOrders = subscribeToMultiOrders(accessibleRestaurantIds, setOrders);
-      const unsubPayments = subscribeToMultiPayments(accessibleRestaurantIds, setPayments);
-      const unsubReviews = subscribeToMultiReviews(accessibleRestaurantIds, setReviews);
+      const unsubOrders = subscribeToMultiOrders(accessibleRestaurantIds, setOrders, { demoSessionId: demoScope });
+      const unsubPayments = subscribeToMultiPayments(accessibleRestaurantIds, setPayments, { demoSessionId: demoScope });
+      const unsubReviews = subscribeToMultiReviews(accessibleRestaurantIds, setReviews, { demoSessionId: demoScope });
       setMenuItems([]);
       setStaff([]);
       setRestaurant(null);
@@ -116,14 +121,14 @@ export default function GeneralAdminDashboard() {
     });
     const unsubOrders = subscribeToOrders(restaurantId, (data) => {
       setOrders(data);
-    });
-    const unsubPayments = subscribeToRestaurantPayments(restaurantId, setPayments);
+    }, { demoSessionId: demoScope });
+    const unsubPayments = subscribeToRestaurantPayments(restaurantId, setPayments, { demoSessionId: demoScope });
     const unsubRestaurant = subscribeToRestaurant(restaurantId, setRestaurant);
-    const unsubReviews = subscribeToReviews(restaurantId, setReviews);
+    const unsubReviews = subscribeToReviews(restaurantId, setReviews, { demoSessionId: demoScope });
     getRestaurantUsers(restaurantId).then(setStaff);
     return () => { unsubMenu(); unsubOrders(); unsubPayments(); unsubRestaurant(); unsubReviews(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restaurantId, accessibleKey]);
+  }, [restaurantId, accessibleKey, demoScope]);
 
   // Branch docs by id — so every merged order/payment can find its
   // branch's name, currency and plan. Single-branch mode: the one doc.

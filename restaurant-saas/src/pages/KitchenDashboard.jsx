@@ -6,6 +6,7 @@ import AdminLayout from "../components/admin/AdminLayout";
 import BranchRequired from "../components/admin/BranchRequired";
 import ReceiptModal from "../components/ReceiptModal";
 import { useNotifications, ToastContainer } from "../hooks/useNotifications";
+import { useDemoScope } from "../hooks/useDemoScope";
 
 const ORDER_STAGES = [
   { status: "pending", label: "New Orders", color: "#E74C3C", icon: "🔔" },
@@ -37,6 +38,9 @@ function nextStatusFor(order) {
 
 export default function KitchenDashboard() {
   const { userProfile, restaurantId, logout } = useAuth();
+  // Demo isolation: a demo login sees only its own browser's orders.
+  // undefined while auth loads — the subscription below waits for it.
+  const demoScope = useDemoScope();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(new Set());
@@ -44,7 +48,7 @@ export default function KitchenDashboard() {
   // Kitchen alert: EVERY new order — QR customer, staff Order Taker or
   // delivery — gets a triple beep + a toast that STAYS on screen until
   // the kitchen taps it away or starts the order (his 2026-11-19 order).
-  const { toasts, dismiss } = useNotifications(restaurantId, true, { persistent: true });
+  const { toasts, dismiss } = useNotifications(restaurantId, true, { persistent: true, demoSessionId: demoScope });
   // Live clock for the order timers — ticks every 30s so the elapsed
   // time on every card stays current without re-fetching.
   const [now, setNow] = useState(Date.now());
@@ -58,14 +62,14 @@ export default function KitchenDashboard() {
   }, []);
 
   useEffect(() => {
-    if (!restaurantId || restaurantId === "all") return;
+    if (!restaurantId || restaurantId === "all" || demoScope === undefined) return;
     const unsub = subscribeToOrders(
       restaurantId,
       (data) => { setOrders(data); setLoading(false); },
-      { status: ["pending", "confirmed", "preparing", "ready"] }
+      { status: ["pending", "confirmed", "preparing", "ready"], demoSessionId: demoScope }
     );
     return unsub;
-  }, [restaurantId]);
+  }, [restaurantId, demoScope]);
 
   async function handleStatusChange(order) {
     const next = nextStatusFor(order);

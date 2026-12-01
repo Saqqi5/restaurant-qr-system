@@ -10,6 +10,8 @@ import {
   getItemPrice, getItemOriginalPrice, isItemPromoActive,
 } from "../config/db";
 import { normalizePlan } from "../config/plans";
+import { useDemoScope } from "../hooks/useDemoScope";
+import { getCustomerSessionId } from "../utils/session";
 import { formatPrice } from "../utils/currency";
 
 // Order Taker mode — staff take orders on behalf of customers (walk-ins,
@@ -26,6 +28,9 @@ import { formatPrice } from "../utils/currency";
 // upgrade (admin) or "contact your administrator".
 export default function OrderTakerPage() {
   const { userProfile, restaurantId, logout } = useAuth();
+  // Demo isolation: a demo login sees only its own browser's orders.
+  // undefined while auth loads — the subscription below waits for it.
+  const demoScope = useDemoScope();
   const navigate = useNavigate();
 
   const [restaurant, setRestaurant] = useState(null);
@@ -47,7 +52,7 @@ export default function OrderTakerPage() {
   const [receiptOrder, setReceiptOrder] = useState(null);
 
   useEffect(() => {
-    if (!restaurantId || restaurantId === "all") return;
+    if (!restaurantId || restaurantId === "all" || demoScope === undefined) return;
     const unsubR = subscribeToRestaurant(restaurantId, (data) => {
       setRestaurant(data);
       setRestaurantLoaded(true);
@@ -55,9 +60,9 @@ export default function OrderTakerPage() {
     const unsubM = subscribeToMenu(restaurantId, (items) =>
       setMenuItems(items.filter((i) => !i.deleted && i.available !== false))
     );
-    const unsubO = subscribeToOrders(restaurantId, setOrders);
+    const unsubO = subscribeToOrders(restaurantId, setOrders, { demoSessionId: demoScope });
     return () => { unsubR(); unsubM(); unsubO(); };
-  }, [restaurantId]);
+  }, [restaurantId, demoScope]);
 
   const currency = restaurant?.currency || "$";
   const tableCount = restaurant?.table_count || 10;
@@ -146,6 +151,10 @@ export default function OrderTakerPage() {
         notes: note,
         created_by: userProfile?.id || "staff",
         is_addon: isAddon,
+        // Demo isolation: on a demo restaurant stamp this browser's
+        // session, so the order stays visible to the staff login that
+        // placed it — and to nobody else's demo login.
+        demo_session: restaurant?.is_demo ? getCustomerSessionId() : undefined,
       });
       // Open the slip for the new order (print it for the customer if needed).
       setReceiptOrder(order);

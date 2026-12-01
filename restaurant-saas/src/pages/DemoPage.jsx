@@ -1,31 +1,30 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import SiteDrawer from "../components/SiteDrawer";
 import { getAppBaseUrl } from "../config/tenantResolver";
+import { useAuth } from "../contexts/AuthContext";
+import { resetDemoForVisitor } from "../config/db";
+import SplitText from "../components/react-bits/SplitText/SplitText";
+import FadeContent from "../components/react-bits/FadeContent/FadeContent";
 
 // Public live demo — REAL restaurants running on SAQLYN, not a video.
-// Visitors scan a demo QR, place an order, then log in
-// with the separate demo-only accounts below (demoadmin@ etc.) and watch
-// the order move through the kitchen and the cash counter. Demo accounts
-// are flagged is_demo_user: they never appear in staff lists and can never
-// remove staff. Anything a visitor adds is deleted automatically after 24
-// hours (cleanup script + cron). The super admin resets the demo
-// (RestaurantCard "Reset demo") whenever it gets messy — orders, payment
-// proofs and the menu go back to original.
+// The guided walkthrough below takes a visitor through the whole loop
+// in four taps: order as a customer (no login), then Kitchen, Cashier
+// and Admin — each opening already signed in as the demo staff, with no
+// password to type. The demo logins stay listed underneath for anyone
+// who prefers to sign in by hand.
+//
+// Private to your browser: a demo login only ever sees its own browser's
+// orders, proofs, calls and reviews (see useDemoScope) — two visitors
+// demoing at the same time never see each other's data. The "Reset demo"
+// button clears a demo restaurant's orders (5-minute cooldown); the
+// menu is restored to the default dishes. Demo accounts are flagged
+// is_demo_user: they never appear in staff lists and can never remove
+// staff. Visitor-added dishes are deleted automatically after 24 hours
+// (cleanup script + cron). The super admin resets the demo
+// (RestaurantCard "Reset demo") whenever it gets messy.
 const APP_URL = getAppBaseUrl();
-const DEMO_MENU_URL = `${APP_URL}/r/demo_restaurant_002?table=1`;
-const QR_SRC = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(DEMO_MENU_URL)}&format=png&qzone=2`;
-const BELLA_MENU_URL = `${APP_URL}/r/demo_restaurant_001?table=1`;
-const BELLA_QR_SRC = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(BELLA_MENU_URL)}&format=png&qzone=2`;
 const TELEGRAM = "https://t.me/Saqlyndigital";
-
-const STEPS = [
-  { n: 1, title: "Scan the QR code", text: "Point your phone camera at the Lahori Dastarkhwan QR. Table 1 opens — no app needed." },
-  { n: 2, title: "Place an order", text: "Add dishes and place the order. It lands in the kitchen instantly." },
-  { n: 3, title: "Log in as Kitchen", text: "Open the Kitchen login below and press Confirm on your order." },
-  { n: 4, title: "Log in as Cashier", text: "Mark the order paid (Cash). No screenshot needed for the demo." },
-  { n: 5, title: "Log in as Admin", text: "See your order in history and watch Today's Revenue update." },
-];
 
 const DEMO_LOGINS = [
   { id: "lahori-admin", role: "Restaurant Admin", desc: "Menu, staff, settings & revenue", email: "demoadmin@lahoridastarkhwan.com", password: "Admin@123", to: "/admin/restaurant" },
@@ -41,10 +40,26 @@ const BELLA_DEMO_LOGINS = [
   { id: "bella-server", role: "Waiter", desc: "Take orders for a table", email: "demoserver@bellaitalia.com", password: "Server@123", to: "/admin/server" },
 ];
 
+const RESTAURANTS = [
+  { key: "lahori", name: "Lahori Dastarkhwan", id: "demo_restaurant_002", currency: "Rs.", logins: DEMO_LOGINS },
+  { key: "bella", name: "Bella Italia", id: "demo_restaurant_001", currency: "$", logins: BELLA_DEMO_LOGINS },
+];
+
 export default function DemoPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState("");
   const [shownPass, setShownPass] = useState("");
+  const [selectedKey, setSelectedKey] = useState("lahori");
+  const [busyStep, setBusyStep] = useState("");
+  const [autoError, setAutoError] = useState("");
+  const [resetState, setResetState] = useState("idle");
+  const [resetMsg, setResetMsg] = useState("");
+  const { login, userProfile } = useAuth();
+  const navigate = useNavigate();
+
+  const selected = RESTAURANTS.find((r) => r.key === selectedKey) || RESTAURANTS[0];
+  const menuUrl = `${APP_URL}/r/${selected.id}?table=1`;
+  const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(menuUrl)}&format=png&qzone=2`;
 
   async function copy(text, key) {
     try {
@@ -55,6 +70,85 @@ export default function DemoPage() {
       // Clipboard unavailable — the text stays visible and selectable.
     }
   }
+
+  // One tap opens a staff dashboard, already signed in as that demo
+  // role — no password to type. Already signed in as the same demo
+  // account? Just go there.
+  async function openAs(role) {
+    const target = selected.logins.find((l) => l.role === role);
+    if (!target) return;
+    setAutoError("");
+    setBusyStep(target.role);
+    try {
+      if (userProfile?.email !== target.email) await login(target.email, target.password);
+      navigate(target.to);
+    } catch (e) {
+      setAutoError(e.message || "Could not sign in. Use the login details below instead.");
+    } finally {
+      setBusyStep("");
+    }
+  }
+
+  async function resetDemo() {
+    setResetState("busy");
+    setResetMsg("");
+    try {
+      const result = await resetDemoForVisitor(selected.id);
+      setResetState("done");
+      setResetMsg(`Demo reset — fresh start. ${result.deletedOrders ?? 0} order(s) cleared.`);
+    } catch (e) {
+      setResetState("error");
+      setResetMsg(e.message || "Could not reset the demo.");
+    }
+  }
+
+  const steps = [
+    {
+      n: 1, title: "Order as a customer",
+      text: `Scan the QR or open the menu — ${selected.name}, Table 1. No login, no app needed.`,
+      action: (
+        <>
+          <img className="demo-qr" src={qrSrc} alt={`QR code for the ${selected.name} demo menu`} width="240" height="240" />
+          <div className="gs-actions">
+            <a className="btn-primary" href={menuUrl}>Open demo menu →</a>
+          </div>
+        </>
+      ),
+    },
+    {
+      n: 2, title: "Kitchen confirms it",
+      text: "One tap opens the Kitchen, already signed in as the demo cook. Press Confirm on your order and watch it move to Preparing.",
+      action: (
+        <div className="gs-actions">
+          <button type="button" className="btn-primary" disabled={busyStep !== ""} onClick={() => openAs("Kitchen")}>
+            {busyStep === "Kitchen" ? "Signing in…" : "Open Kitchen — no login needed →"}
+          </button>
+        </div>
+      ),
+    },
+    {
+      n: 3, title: "Cashier takes payment",
+      text: "One tap opens the Cashier, already signed in. Mark your order paid (Cash) — no screenshot needed for the demo.",
+      action: (
+        <div className="gs-actions">
+          <button type="button" className="btn-primary" disabled={busyStep !== ""} onClick={() => openAs("Cashier")}>
+            {busyStep === "Cashier" ? "Signing in…" : "Open Cashier — no login needed →"}
+          </button>
+        </div>
+      ),
+    },
+    {
+      n: 4, title: "Admin sees everything",
+      text: "One tap opens the Admin dashboard, already signed in. Your order is in history and Today's Revenue is updated.",
+      action: (
+        <div className="gs-actions">
+          <button type="button" className="btn-primary" disabled={busyStep !== ""} onClick={() => openAs("Restaurant Admin")}>
+            {busyStep === "Restaurant Admin" ? "Signing in…" : "Open Admin — no login needed →"}
+          </button>
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div className="landing">
@@ -74,42 +168,67 @@ export default function DemoPage() {
 
       <div className="gs-wrap">
         <p className="section-label">Live Demo</p>
-        <h1 className="section-title">Try the live demo</h1>
+        <SplitText tag="h1" className="section-title" text="Try the live demo" delay={40} duration={0.9} splitType="words" textAlign="left" />
         <p className="gs-sub">
-          This is a real restaurant running on SAQLYN — not a video. Scan the QR,
-          place an order, then log in as the staff and watch it move through the kitchen.
+          This is a real restaurant running on SAQLYN — not a video. Walk
+          through the whole loop in four taps: order as a customer, then
+          watch it move through the Kitchen, the Cashier and the Admin.
         </p>
 
-        <div className="demo-steps">
-          {STEPS.map((s) => (
-            <div className="demo-step" key={s.n}>
-              <span className="demo-step-num">{s.n}</span>
-              <div>
-                <strong>{s.title}</strong>
-                <p>{s.text}</p>
+        <FadeContent blur duration={0.8} once>
+          <div className="demo-picker" style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "20px 0 8px" }}>
+            {RESTAURANTS.map((r) => (
+              <button
+                key={r.key}
+                type="button"
+                className={r.key === selected.key ? "btn-primary" : "btn-secondary"}
+                onClick={() => { setSelectedKey(r.key); setAutoError(""); setResetState("idle"); setResetMsg(""); }}
+              >
+                {r.name} · {r.currency}
+              </button>
+            ))}
+          </div>
+          <p className="form-hint">
+            Private to your browser: you only ever see your own orders — even
+            if other people are demoing right now. Use your browser&apos;s Back
+            button to return here after each step.
+          </p>
+
+          <div className="demo-steps">
+            {steps.map((s) => (
+              <div className="demo-step" key={s.n}>
+                <span className="demo-step-num">{s.n}</span>
+                <div>
+                  <strong>{s.title}</strong>
+                  <p>{s.text}</p>
+                  {s.action}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+
+          {autoError && <div className="error-banner" style={{ marginTop: 12 }}>{autoError}</div>}
+
+          <div className="gs-actions" style={{ marginTop: 20 }}>
+            <button type="button" className="btn-secondary" disabled={resetState === "busy"} onClick={resetDemo}>
+              {resetState === "busy" ? "Resetting…" : "↺ Reset demo"}
+            </button>
+            {resetMsg && <span className="form-hint" style={{ alignSelf: "center" }}>{resetMsg}</span>}
+          </div>
+          <p className="form-hint">
+            Reset demo clears this restaurant&apos;s orders so the next visitor
+            starts clean. The menu stays as it is.
+          </p>
+        </FadeContent>
 
         <div className="demo-grid">
           <div className="demo-card">
-            <h2>🍽️ Customer — order food</h2>
-            <p className="demo-card-sub">Lahori Dastarkhwan · Table 1 · Prices in Rs.</p>
-            <img className="demo-qr" src={QR_SRC} alt="QR code for the Lahori Dastarkhwan demo menu" width="240" height="240" />
-            <p className="form-hint">Scan with your phone camera, or open the menu here:</p>
-            <div className="gs-actions">
-              <a className="btn-primary" href={DEMO_MENU_URL}>Open demo menu →</a>
-            </div>
-          </div>
-
-          <div className="demo-card">
             <h2>👨‍🍳 Restaurant manager — run the restaurant</h2>
-            <p className="demo-card-sub">Log in with any demo account and try its dashboard.</p>
+            <p className="demo-card-sub">{selected.name} — log in with any demo account and try its dashboard.</p>
             <p className="form-hint" style={{ marginBottom: 12 }}>
               ⏰ Anything you add or change here is deleted automatically after 24 hours.
             </p>
-            {DEMO_LOGINS.map((l) => (
+            {selected.logins.map((l) => (
               <div className="demo-login" key={l.id}>
                 <div className="demo-login-head">
                   <strong>{l.role}</strong>
@@ -143,52 +262,6 @@ export default function DemoPage() {
               Have your own restaurant and want SAQLYN for it?{" "}
               <Link to="/get-started">Buy a plan →</Link> or{" "}
               <a href={TELEGRAM} target="_blank" rel="noreferrer">contact the administrator</a>.
-            </p>
-          </div>
-
-          <div className="demo-card">
-            <h2>🍕 Customer — order food</h2>
-            <p className="demo-card-sub">Bella Italia · Table 1 · Prices in $</p>
-            <img className="demo-qr" src={BELLA_QR_SRC} alt="QR code for the Bella Italia demo menu" width="240" height="240" />
-            <p className="form-hint">Scan with your phone camera, or open the menu here:</p>
-            <div className="gs-actions">
-              <a className="btn-primary" href={BELLA_MENU_URL}>Open demo menu →</a>
-            </div>
-          </div>
-
-          <div className="demo-card">
-            <h2>👨‍🍳 Restaurant manager — run the restaurant</h2>
-            <p className="demo-card-sub">Bella Italia — log in with any demo account and try its dashboard.</p>
-            <p className="form-hint" style={{ marginBottom: 12 }}>
-              ⏰ Same 24-hour rule — anything you add or change here is deleted automatically after 24 hours.
-            </p>
-            {BELLA_DEMO_LOGINS.map((l) => (
-              <div className="demo-login" key={l.id}>
-                <div className="demo-login-head">
-                  <strong>{l.role}</strong>
-                  <span>{l.desc}</span>
-                </div>
-                <div className="demo-cred">
-                  <code>{l.email}</code>
-                  <button type="button" className="demo-copy" onClick={() => copy(l.email, `${l.id}-email`)}>
-                    {copied === `${l.id}-email` ? "Copied ✓" : "Copy"}
-                  </button>
-                </div>
-                <div className="demo-cred">
-                  <code>{shownPass === l.id ? l.password : "••••••••"}</code>
-                  <button type="button" className="demo-copy" onClick={() => setShownPass(shownPass === l.id ? "" : l.id)}>
-                    {shownPass === l.id ? "Hide" : "Show"}
-                  </button>
-                  <button type="button" className="demo-copy" onClick={() => copy(l.password, `${l.id}-pass`)}>
-                    {copied === `${l.id}-pass` ? "Copied ✓" : "Copy"}
-                  </button>
-                </div>
-                <Link className="demo-open" to={l.to}>Open {l.role} dashboard →</Link>
-              </div>
-            ))}
-            <p className="form-hint">
-              Tip: pay at the counter — the cashier marks the order paid, so no
-              screenshot is needed for the demo.
             </p>
           </div>
         </div>

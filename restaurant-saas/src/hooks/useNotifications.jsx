@@ -139,7 +139,11 @@ export function useNotifications(target, enabled = true, options = {}) {
   }, [dismiss]);
 
   useEffect(() => {
-    if (!ids.length || !enabled) return;
+    // Demo isolation (see useDemoScope): options.demoSessionId ===
+    // undefined means the caller's auth is still loading — do NOT
+    // subscribe yet, or the first snapshot would ping for other
+    // visitors' orders. null = full access; a string scopes the feed.
+    if (!ids.length || !enabled || options.demoSessionId === undefined) return;
 
     const handleOrders = (orders, rid) => {
       // On first load, just record existing IDs + statuses — don't notify
@@ -194,9 +198,9 @@ export function useNotifications(target, enabled = true, options = {}) {
       });
     };
 
-    const unsubs = ids.map((id) => subscribeToOrders(id, (orders) => handleOrders(orders, id)));
+    const unsubs = ids.map((id) => subscribeToOrders(id, (orders) => handleOrders(orders, id), { demoSessionId: options.demoSessionId }));
     return () => unsubs.forEach((u) => u && u());
-  }, [idsKey, enabled, addToast, dismiss, options.onReady, options.onServed, options.persistent]);
+  }, [idsKey, enabled, addToast, dismiss, options.onReady, options.onServed, options.persistent, options.demoSessionId]);
 
   // ── Waiter calls (his 2026-11-20 order) ──────────────────────────────
   // When a customer taps "Call Waiter", the waiter gets a loud, persistent
@@ -205,7 +209,7 @@ export function useNotifications(target, enabled = true, options = {}) {
   // re-alert on login); a call's toast clears the moment it is
   // acknowledged or marked done, so the waiter only hears live calls.
   useEffect(() => {
-    if (!ids.length || !enabled || !options.onWaiterCall) return;
+    if (!ids.length || !enabled || !options.onWaiterCall || options.demoSessionId === undefined) return;
 
     const handleCalls = (calls, rid) => {
       if (!initializedCallIds.current.has(rid)) {
@@ -233,9 +237,9 @@ export function useNotifications(target, enabled = true, options = {}) {
       });
     };
 
-    const unsubs = ids.map((id) => subscribeToWaiterCalls(id, (calls) => handleCalls(calls, id)));
+    const unsubs = ids.map((id) => subscribeToWaiterCalls(id, (calls) => handleCalls(calls, id), { demoSessionId: options.demoSessionId }));
     return () => unsubs.forEach((u) => u && u());
-  }, [idsKey, enabled, addToast, dismiss, options.onWaiterCall]);
+  }, [idsKey, enabled, addToast, dismiss, options.onWaiterCall, options.demoSessionId]);
 
   return { toasts, dismiss, addToast };
 }

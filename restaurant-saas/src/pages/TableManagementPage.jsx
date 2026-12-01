@@ -7,6 +7,7 @@ import { getRestaurant } from "../config/db";
 import { buildQrUrl } from "../config/tenantResolver";
 import AdminLayout from "../components/admin/AdminLayout";
 import BranchRequired from "../components/admin/BranchRequired";
+import { useDemoScope } from "../hooks/useDemoScope";
 
 const TABLE_STATUS = {
   empty:      { label: "Empty",    color: "#2e2e2e", text: "#888",    border: "#3e3e3e" },
@@ -18,6 +19,10 @@ const TABLE_STATUS = {
 
 export default function TableManagementPage() {
   const { userProfile, restaurantId, logout } = useAuth();
+  // Demo isolation: a demo login sees only its own browser's orders,
+  // so another visitor's order never marks a table occupied for them.
+  // undefined while auth loads — the subscription below waits for it.
+  const demoScope = useDemoScope();
   const [restaurant, setRestaurant] = useState(null);
   const [restaurantLoaded, setRestaurantLoaded] = useState(false);
   const currency = restaurant?.currency || "$";
@@ -44,10 +49,10 @@ export default function TableManagementPage() {
   }, [restaurantId]);
 
   useEffect(() => {
-    if (!restaurantId || restaurantId === "all") return;
-    const unsub = subscribeToOrders(restaurantId, setOrders);
+    if (!restaurantId || restaurantId === "all" || demoScope === undefined) return;
+    const unsub = subscribeToOrders(restaurantId, setOrders, { demoSessionId: demoScope });
     return unsub;
-  }, [restaurantId]);
+  }, [restaurantId, demoScope]);
 
   useEffect(() => {
     const unsub = subscribeToPlatformSettings(setPlatformLimits);

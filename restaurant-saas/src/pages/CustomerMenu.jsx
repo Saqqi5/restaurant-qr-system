@@ -132,11 +132,16 @@ export default function CustomerMenu() {
   // different browser session) reserves this table until that customer
   // pays and the order closes. Staff orders never reserve a table, and
   // the restaurant's own staff are never blocked from their table.
+  // Demo restaurants are the exception: each visitor only ever sees
+  // their own browser's orders (see useDemoScope), so another visitor's
+  // order must not reserve the table for them — the walkthrough would
+  // block the moment two people demo Table 1 at once.
   const isStaffOfThisRestaurant = canAccessRestaurant(restaurantId);
+  const reservationOrders = restaurant?.is_demo ? visibleTableOrders : tableOrders;
   const isTableReserved =
     tableOrdersLoaded &&
     !isStaffOfThisRestaurant &&
-    tableOrders.some(
+    reservationOrders.some(
       (o) =>
         o.payment_status === "unpaid" &&
         o.status !== "cancelled" &&
@@ -330,6 +335,10 @@ export default function CustomerMenu() {
           size_label: i.size_label || "",
         })),
         created_by: mySessionId,
+        // Demo isolation: on a demo restaurant stamp this browser's
+        // session, so the demo kitchen/cashier/admin only ever show
+        // this browser's orders — never another visitor's.
+        demo_session: restaurant?.is_demo ? mySessionId : undefined,
         // Add-on: this table already has an active order, so the kitchen
         // serves this one on priority. (Delivery orders are never add-ons.)
         is_addon: !isDeliveryMode && activeOrders.length > 0,
@@ -409,6 +418,9 @@ export default function CustomerMenu() {
         tip_amount: tipForThisPayment,
         items: allItems,
         screenshotUrl,
+        // Demo isolation: on a demo restaurant stamp this browser's
+        // session, so the demo cashier only sees this browser's proofs.
+        demo_session: restaurant?.is_demo ? mySessionId : undefined,
       });
 
       setPaymentId(payment.id);

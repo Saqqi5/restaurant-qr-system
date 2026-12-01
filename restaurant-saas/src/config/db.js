@@ -152,10 +152,18 @@ export async function callWaiter(restaurantId, tableNumber, sessionId) {
   });
 }
 
-export function subscribeToWaiterCalls(restaurantId, callback) {
+export function subscribeToWaiterCalls(restaurantId, callback, filters = {}) {
   return onSnapshot(
     query(waiterCallsCol(restaurantId), orderBy("created_at", "desc"), limit(50)),
-    (snap) => callback(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+    (snap) => {
+      let items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      // Demo isolation (see useDemoScope): a demo login hears ONLY its
+      // own browser's waiter calls. Calls already carry session_id.
+      if (filters.demoSessionId) {
+        items = items.filter(c => c.session_id === filters.demoSessionId);
+      }
+      callback(items);
+    }
   );
 }
 
@@ -183,21 +191,32 @@ export async function submitReview(restaurantId, { orderId, tableNumber, rating,
   });
 }
 
-export function subscribeToReviews(restaurantId, callback) {
+export function subscribeToReviews(restaurantId, callback, filters = {}) {
   return onSnapshot(
     query(reviewsCol(restaurantId), orderBy("created_at", "desc"), limit(100)),
-    (snap) => callback(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+    (snap) => {
+      let items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      // Demo isolation (see useDemoScope): a demo login sees ONLY its
+      // own browser's reviews. Reviews already carry session_id.
+      if (filters.demoSessionId) {
+        items = items.filter(r => r.session_id === filters.demoSessionId);
+      }
+      callback(items);
+    }
   );
 }
 
 // Same merge for reviews (the dashboard Reviews tab, All-branches view).
-export function subscribeToMultiReviews(restaurantIds, callback) {
+export function subscribeToMultiReviews(restaurantIds, callback, filters = {}) {
   const ids = (restaurantIds || []).filter(Boolean);
   if (ids.length === 0) { callback([]); return () => {}; }
   const byBranch = new Map(ids.map((id) => [id, []]));
   const emit = () => {
-    const items = [...byBranch.values()].flat()
+    let items = [...byBranch.values()].flat()
       .sort((a, b) => (b.created_at?.seconds ?? 0) - (a.created_at?.seconds ?? 0));
+    if (filters.demoSessionId) {
+      items = items.filter(r => r.session_id === filters.demoSessionId);
+    }
     callback(items);
   };
   const unsubs = ids.map((rid) =>
@@ -307,6 +326,24 @@ export async function resetDemoRestaurant(restaurantId) {
   for (const item of seed) {
     await setDoc(menuItemDoc(restaurantId, item.id), item);
   }
+}
+
+// Visitor-facing demo reset (the Live demo page's "Reset demo" button).
+// No login needed — the Worker only resets DEMO restaurants (it refuses
+// anything else) and enforces a 5-minute cooldown per restaurant, so one
+// visitor cannot keep wiping the demo while another is mid-walkthrough.
+// Returns the server's counts ({ deletedOrders, ... }); throws with the
+// server's message on cooldown (429) or any other failure.
+export async function resetDemoForVisitor(restaurantId) {
+  const base = (import.meta.env.VITE_APP_URL || "").replace(/\/$/, "");
+  const res = await fetch(`${base}/api/demo/reset`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ restaurantId }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Could not reset the demo.");
+  return data;
 }
 
 export async function getRestaurant(restaurantId) {
@@ -573,6 +610,13 @@ export async function createOrder(restaurantId, data) {
     estimated_ready: estimatedReady,
     notes: (data.notes || "").trim(),
     created_by: data.created_by || "customer",
+    // Demo isolation: on a demo restaurant this stamps the browser
+    // session that placed the order, so a demo login only ever sees
+    // its own browser's orders — never another visitor's (see
+    // useDemoScope). Staff orders (Order Taker / waiter) carry the
+    // staff uid in created_by, so they stamp this field instead.
+    // Null on real restaurants — the filter never runs there.
+    demo_session: data.demo_session || null,
     // Order type: "dine_in" (table), "delivery" (home) or "parcel"
     // (takeaway, counter). Delivery orders carry the customer + address;
     // dine-in and parcel orders leave them blank.
@@ -695,6 +739,12 @@ export function subscribeToOrders(restaurantId, callback, filters = {}) {
     if (filters.status) {
       items = items.filter(o => filters.status.includes(o.status));
     }
+    // Demo isolation (see useDemoScope): a demo login sees ONLY its own
+    // browser's orders. Customer orders match on created_by (the session
+    // id); staff orders match on the demo_session stamp.
+    if (filters.demoSessionId) {
+      items = items.filter(o => o.demo_session === filters.demoSessionId || o.created_by === filters.demoSessionId);
+    }
     items.sort((a, b) => {
       const ta = a.created_at?.seconds ?? 0;
       const tb = b.created_at?.seconds ?? 0;
@@ -765,6 +815,9 @@ export async function createPayment(data) {
     screenshotUrl: data.screenshotUrl || null,
     createdAt: serverTimestamp(),
     verifiedAt: null,
+    // Demo isolation (see useDemoScope): the browser session that paid,
+    // so the demo cashier only sees its own browser's proofs.
+    demo_session: data.demo_session || null,
   };
   await setDoc(ref, payment);
   return payment;
@@ -820,11 +873,16 @@ export function subscribeToPayment(paymentId, callback) {
   });
 }
 
-export function subscribeToRestaurantPayments(restaurantId, callback) {
+export function subscribeToRestaurantPayments(restaurantId, callback, filters = {}) {
   return onSnapshot(
     query(paymentsCol(), where("restaurantId", "==", restaurantId)),
     (snap) => {
-      const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      let items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      // Demo isolation (see useDemoScope): a demo login sees ONLY its
+      // own browser's payment proofs.
+      if (filters.demoSessionId) {
+        items = items.filter(p => p.demo_session === filters.demoSessionId);
+      }
       items.sort((a, b) => (b.createdAt?.seconds ?? 0) - (a.createdAt?.seconds ?? 0));
       callback(items);
     }
@@ -1055,13 +1113,16 @@ export async function getRestaurantsByIds(ids) {
 // One live list across branches: each branch's orders, merged newest
 // first, tagged with _restaurantId so actions (cancel, receipt) hit the
 // right branch. Same merge pattern as SuperAdminOrdersPage.
-export function subscribeToMultiOrders(restaurantIds, callback) {
+export function subscribeToMultiOrders(restaurantIds, callback, filters = {}) {
   const ids = (restaurantIds || []).filter(Boolean);
   if (ids.length === 0) { callback([]); return () => {}; }
   const byBranch = new Map(ids.map((id) => [id, []]));
   const emit = () => {
-    const items = [...byBranch.values()].flat()
+    let items = [...byBranch.values()].flat()
       .sort((a, b) => (b.created_at?.seconds ?? 0) - (a.created_at?.seconds ?? 0));
+    if (filters.demoSessionId) {
+      items = items.filter(o => o.demo_session === filters.demoSessionId || o.created_by === filters.demoSessionId);
+    }
     callback(items);
   };
   const unsubs = ids.map((rid) =>
@@ -1075,13 +1136,16 @@ export function subscribeToMultiOrders(restaurantIds, callback) {
 
 // Same merge for payment proofs (the AdminLayout bell + the dashboard
 // Payments tab in "All branches" mode).
-export function subscribeToMultiPayments(restaurantIds, callback) {
+export function subscribeToMultiPayments(restaurantIds, callback, filters = {}) {
   const ids = (restaurantIds || []).filter(Boolean);
   if (ids.length === 0) { callback([]); return () => {}; }
   const byBranch = new Map(ids.map((id) => [id, []]));
   const emit = () => {
-    const items = [...byBranch.values()].flat()
+    let items = [...byBranch.values()].flat()
       .sort((a, b) => (b.createdAt?.seconds ?? 0) - (a.createdAt?.seconds ?? 0));
+    if (filters.demoSessionId) {
+      items = items.filter(p => p.demo_session === filters.demoSessionId);
+    }
     callback(items);
   };
   const unsubs = ids.map((rid) =>

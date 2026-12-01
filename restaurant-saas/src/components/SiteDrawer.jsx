@@ -5,7 +5,7 @@ import { scrollToSection } from "../utils/scrollToSection";
 
 const TELEGRAM = "https://t.me/Saqlyndigital";
 const PORTFOLIO_URL = "https://saqlyn.com/";
-export const APP_VERSION = "4.41";
+export const APP_VERSION = "4.42";
 
 /* Drawer: ONLY the items NOT already in the bottom tab bar.
    Home / Try Demo / Buy a Plan / Staff Login live in the bottom bar,

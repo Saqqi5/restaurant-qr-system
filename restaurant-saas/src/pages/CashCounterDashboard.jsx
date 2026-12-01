@@ -10,6 +10,7 @@ import AdminLayout from "../components/admin/AdminLayout";
 import BranchRequired from "../components/admin/BranchRequired";
 import ReceiptModal from "../components/ReceiptModal";
 import ImageLightbox from "../components/ImageLightbox";
+import { useDemoScope } from "../hooks/useDemoScope";
 import ConfirmModal from "../components/admin/ConfirmModal";
 import OrderStatusSummary, { matchesStage } from "../components/admin/OrderStatusSummary";
 import { sortOrdersForDisplay, paymentState } from "../utils/orderSort";
@@ -19,6 +20,10 @@ import { useNotifications, ToastContainer } from "../hooks/useNotifications";
 
 export default function CashCounterDashboard() {
   const { userProfile, restaurantId, logout } = useAuth();
+  // Demo isolation: a demo login sees only its own browser's orders
+  // and payment proofs. undefined while auth loads — the subscription
+  // below waits for it.
+  const demoScope = useDemoScope();
   const currency = useRestaurantCurrency(restaurantId);
   const [orders, setOrders] = useState([]);
   const [payments, setPayments] = useState([]);
@@ -44,7 +49,7 @@ export default function CashCounterDashboard() {
   // the payment the moment it lands (his 2026-11-19 order). onServed:
   // the moment an order is served and still unpaid, the counter hears
   // "payment pending" for that table.
-  const { toasts, dismiss } = useNotifications(restaurantId, true, { onServed: true });
+  const { toasts, dismiss } = useNotifications(restaurantId, true, { onServed: true, demoSessionId: demoScope });
 
   // The cashier may delete a WRONG order only AFTER the kitchen has
   // confirmed it (a still-pending order is the server's to delete).
@@ -63,11 +68,11 @@ export default function CashCounterDashboard() {
   }
 
   useEffect(() => {
-    if (!restaurantId || restaurantId === "all") return;
-    const unsubOrders = subscribeToOrders(restaurantId, setOrders);
-    const unsubPayments = subscribeToRestaurantPayments(restaurantId, setPayments);
+    if (!restaurantId || restaurantId === "all" || demoScope === undefined) return;
+    const unsubOrders = subscribeToOrders(restaurantId, setOrders, { demoSessionId: demoScope });
+    const unsubPayments = subscribeToRestaurantPayments(restaurantId, setPayments, { demoSessionId: demoScope });
     return () => { unsubOrders(); unsubPayments(); };
-  }, [restaurantId]);
+  }, [restaurantId, demoScope]);
 
   async function handlePayment(orderId) {
     setProcessing(true);

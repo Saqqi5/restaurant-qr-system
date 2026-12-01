@@ -7,14 +7,19 @@ import {
 import { formatPrice, useRestaurantCurrency } from "../utils/currency";
 import { sortByBookedAt } from "../utils/orderSort";
 import { isExpiredDemoItem } from "../config/db";
-import { getDemoHiddenDishes } from "../utils/session";
+import { getDemoHiddenDishes, getCustomerSessionId } from "../utils/session";
 import { getItemSizes } from "../config/db";
+import { useDemoScope } from "../hooks/useDemoScope";
 import AdminLayout from "../components/admin/AdminLayout";
 import BranchRequired from "../components/admin/BranchRequired";
 import { useNotifications, ToastContainer } from "../hooks/useNotifications";
 
 export default function ServerDashboard() {
   const { userProfile, restaurantId, logout } = useAuth();
+  // Demo isolation: a demo login sees only its own browser's orders,
+  // proofs and waiter calls. undefined while auth loads — the
+  // subscription below waits for it.
+  const demoScope = useDemoScope();
   const currency = useRestaurantCurrency(restaurantId);
   const [menuItems, setMenuItems] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -31,7 +36,7 @@ export default function ServerDashboard() {
   // waiter knows exactly which table to serve (his 2026-11-19 order).
   // Plus a loud persistent alert (table number + ~5.5s tone) the moment a
   // customer taps "Call Waiter" (his 2026-11-20 order).
-  const { toasts, dismiss } = useNotifications(restaurantId, true, { onReady: true, onWaiterCall: true });
+  const { toasts, dismiss } = useNotifications(restaurantId, true, { onReady: true, onWaiterCall: true, demoSessionId: demoScope });
 
   useEffect(() => {
     if (!restaurantId || restaurantId === "all") return;
@@ -50,13 +55,13 @@ export default function ServerDashboard() {
   // order goes to the cashier / admin to cancel.
 
   useEffect(() => {
-    if (!restaurantId || restaurantId === "all") return;
+    if (!restaurantId || restaurantId === "all" || demoScope === undefined) return;
     const unsubMenu = subscribeToMenu(restaurantId, setMenuItems);
-    const unsubOrders = subscribeToOrders(restaurantId, setOrders);
-    const unsubPayments = subscribeToRestaurantPayments(restaurantId, setPayments);
-    const unsubCalls = subscribeToWaiterCalls(restaurantId, setWaiterCalls);
+    const unsubOrders = subscribeToOrders(restaurantId, setOrders, { demoSessionId: demoScope });
+    const unsubPayments = subscribeToRestaurantPayments(restaurantId, setPayments, { demoSessionId: demoScope });
+    const unsubCalls = subscribeToWaiterCalls(restaurantId, setWaiterCalls, { demoSessionId: demoScope });
     return () => { unsubMenu(); unsubOrders(); unsubPayments(); unsubCalls(); };
-  }, [restaurantId]);
+  }, [restaurantId, demoScope]);
 
   // Map tableNumber → latest payment status
   const tablePaymentStatus = {};
@@ -115,6 +120,10 @@ export default function ServerDashboard() {
       notes,
       created_by: userProfile?.id || "server",
       is_addon: isAddon,
+      // Demo isolation: on a demo restaurant stamp this browser's
+      // session, so the order stays visible to the waiter who placed
+      // it — and to nobody else's demo login.
+      demo_session: isDemo ? getCustomerSessionId() : undefined,
     });
     setCart([]);
     setNotes("");
