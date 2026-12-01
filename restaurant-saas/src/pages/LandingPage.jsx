@@ -9,6 +9,9 @@ import PlanFeatures, { PlanLimitsLine, SharedFeaturesStrip } from "../components
 import RestaurantLogo from "../components/customer/RestaurantLogo";
 import SiteDrawer from "../components/SiteDrawer";
 import GradientText from "../components/react-bits/GradientText/GradientText";
+import SplitText from "../components/react-bits/SplitText/SplitText";
+import FadeContent from "../components/react-bits/FadeContent/FadeContent";
+import SpotlightCard from "../components/react-bits/SpotlightCard/SpotlightCard";
 
 // Sales go through Telegram — restaurants contact Saqlain directly,
 // and the administrator creates the restaurant (incl. the 7-day trial).
@@ -133,14 +136,15 @@ export default function LandingPage() {
       </section>
 
       {/* Demo Restaurants */}
+      <FadeContent blur duration={1} once>
       <section id="demos" className="demos">
         <p className="section-label">Try It Live</p>
-        <h2 className="section-title">Our demo restaurants</h2>
+        <div style={{ textAlign: "center" }}><SplitText tag="h2" className="section-title" text="Our demo restaurants" delay={30} duration={0.9} splitType="chars" /></div>
         <div className="demos-grid">
           {listed.map((r) => {
             const items = demos[r.id] || [];
             return (
-              <div key={r.id} className="demo-card">
+              <SpotlightCard key={r.id} className="demo-card" spotlightColor="#20C997">
                 <div className="demo-card-head" style={{ background: r.theme }}>
                   <div className="demo-card-brand">
                     <RestaurantLogo restaurant={r} size={44} />
@@ -167,32 +171,36 @@ export default function LandingPage() {
                   </div>
                 )}
                 <Link to={`/r/${r.id}?table=1`} className="demo-cta">View Full Menu →</Link>
-              </div>
+              </SpotlightCard>
             );
           })}
         </div>
         <p className="demo-note">Scan any table QR in the restaurant to order — no app needed.</p>
       </section>
+      </FadeContent>
 
       {/* Features */}
+      <FadeContent blur duration={1} once>
       <section id="features" className="features">
         <p className="section-label">Why Saqlyn</p>
-        <h2 className="section-title">Everything your restaurant needs</h2>
+        <div style={{ textAlign: "center" }}><SplitText tag="h2" className="section-title" text="Everything your restaurant needs" delay={30} duration={0.9} splitType="chars" /></div>
         <div className="features-grid">
           {FEATURES.map((f, i) => (
-            <div key={i} className="feature-card">
+            <SpotlightCard key={i} className="feature-card" spotlightColor="#20C997">
               <div className="feature-icon-wrap">{f.icon}</div>
               <h3>{f.title}</h3>
               <p>{f.desc}</p>
-            </div>
+            </SpotlightCard>
           ))}
         </div>
       </section>
+      </FadeContent>
 
       {/* Pricing */}
+      <FadeContent blur duration={1} once>
       <section id="pricing" className="pricing">
         <p className="section-label">Simple Pricing</p>
-        <h2 className="section-title">Choose your plan</h2>
+        <div style={{ textAlign: "center" }}><SplitText tag="h2" className="section-title" text="Choose your plan" delay={30} duration={0.9} splitType="chars" /></div>
         {/* Monthly / annual toggle — annual is 10% off the 12-month total */}
         <div className="billing-toggle" role="group" aria-label="Billing period">
           <button
@@ -215,9 +223,10 @@ export default function LandingPage() {
           {PLANS.map((plan, i) => {
             const selected = selectedPlan === plan.key;
             return (
-            <div
+            <SpotlightCard
               key={i}
               className={`pricing-card ${plan.featured ? "featured" : ""} ${selected ? "selected" : ""}`}
+              spotlightColor="#20C997"
               onClick={() => setSelectedPlan(plan.key)}
               role="button"
               tabIndex={0}
@@ -248,11 +257,12 @@ export default function LandingPage() {
                   Continue with {plan.name} →
                 </Link>
               )}
-            </div>
+            </SpotlightCard>
             );
           })}
         </div>
       </section>
+      </FadeContent>
 
       {/* Footer */}
       <footer className="landing-footer">

@@ -544,6 +544,10 @@ a { color: var(--color-primary); text-decoration: none; }
 }
 
 /* ═══ LOGIN PAGE ════════════════════════════════════════════════ */
+/* Aurora glow behind the login card — absolute over the page gradients,
+   under the card (z-index 2) and top bar (z-index 3). Pointer events off
+   so it never blocks taps on the form. */
+.login-aurora { position: absolute; inset: 0; z-index: 0; opacity: 0.55; pointer-events: none; overflow: hidden; }
 .login-page {
   /* Fixed to the VISIBLE viewport (his 2026-11-19 order — the box sat
      low on his phone): 100vh in the app counts the area behind the

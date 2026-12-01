@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { formatPrice } from "../../utils/currency";
 import { getItemPrice, getItemSizes, isItemPromoActive } from "../../config/db";
+import SpotlightCard from "../react-bits/SpotlightCard/SpotlightCard";
+import SplitText from "../react-bits/SplitText/SplitText";
 
 const CATEGORY_EMOJIS = {
   pizza: "🍕", pasta: "🍝", salad: "🥗", soup: "🍲",
@@ -31,7 +33,7 @@ function MenuCard({ item, cart, onAdd, onRemove, currency }) {
   const qty = cart.find((c) => (c._key || c.id) === cartKey)?.quantity || 0;
   const spice = item.spice_level === "Hot" ? "🌶️🌶️🌶️ Hot" : item.spice_level === "Medium" ? "🌶️🌶️ Medium" : item.spice_level === "Mild" ? "🌶️ Mild" : "";
   return (
-    <div className={`menu-card ${!item.available ? "unavailable" : ""}`}>
+    <SpotlightCard className={`menu-card ${!item.available ? "unavailable" : ""}`} spotlightColor="#20C997" style={{ padding: 0, borderRadius: 12 }}>
       {item.image_url ? (
         <div className="menu-card-image">
           <img src={item.image_url} alt={item.name} loading="lazy" />
@@ -97,7 +99,7 @@ function MenuCard({ item, cart, onAdd, onRemove, currency }) {
           )}
         </div>
       </div>
-    </div>
+    </SpotlightCard>
   );
 }
 
@@ -208,7 +210,7 @@ export default function MenuGrid({ items, categories, cart, onAdd, onRemove, cur
             ref={(el) => { sectionRefs.current[cat] = el; }}
             className="menu-category-section"
           >
-            <h2 className="menu-category-title">{cat}</h2>
+            <SplitText tag="h2" className="menu-category-title" text={cat} delay={30} duration={0.8} splitType="chars" textAlign="left" />
             <div className="menu-items-grid">
               {catItems.map((item) => (
                 <MenuCard key={item.id} item={item} cart={cart} onAdd={onAdd} onRemove={onRemove} currency={currency} />

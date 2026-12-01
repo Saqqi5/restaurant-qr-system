@@ -3,6 +3,8 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { useAuth } from "../contexts/AuthContext";
 import LoginDrawer from "../components/LoginDrawer";
+import Aurora from "../components/react-bits/Aurora/Aurora";
+import SplitText from "../components/react-bits/SplitText/SplitText";
 
 // Native Autofill plugin (registered in MainActivity): commit() asks
 // Android to show the Google "Save password?" prompt after a successful
@@ -61,6 +63,10 @@ export default function LoginPage() {
 
   return (
     <div className="login-page">
+      {/* Aurora glow behind the login card — SAQLYN green, slow and subtle */}
+      <div className="login-aurora" aria-hidden="true">
+        <Aurora colorStops={["#20C997", "#0F3D3E", "#5EEAD4"]} amplitude={1.1} blend={0.5} speed={0.5} />
+      </div>
       {/* The login page is the app's front door: a ☰ menu (Buy a Plan,
           Contact, About) lives here and ONLY here. "Back to home" is a
           website link — in the app "/" redirects straight back to login,
@@ -79,7 +85,7 @@ export default function LoginPage() {
         </div>
 
         <form onSubmit={handleLogin} className="login-form">
-          <h2>Staff Login</h2>
+          <SplitText tag="h2" text="Staff Login" delay={40} duration={0.9} splitType="chars" textAlign="left" />
 
           {error && <div className="error-banner">{error}</div>}
 

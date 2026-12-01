@@ -13,6 +13,7 @@ import ImageLightbox from "../components/ImageLightbox";
 import ConfirmModal from "../components/admin/ConfirmModal";
 import OrderStatusSummary, { matchesStage } from "../components/admin/OrderStatusSummary";
 import { sortOrdersForDisplay, paymentState } from "../utils/orderSort";
+import SpotlightCard from "../components/react-bits/SpotlightCard/SpotlightCard";
 import { useNow } from "../hooks/useNow";
 import { useNotifications, ToastContainer } from "../hooks/useNotifications";
 
@@ -163,27 +164,27 @@ export default function CashCounterDashboard() {
     >
       {/* Stats */}
       <div className="stats-row">
-        <div className="stat-card">
+        <SpotlightCard className="stat-card" spotlightColor="#20C997">
           <span className="stat-icon">💰</span>
           <div>
             <div className="stat-value">{formatPrice(todayRevenue, currency)}</div>
             <div className="stat-label">Today's Revenue</div>
           </div>
-        </div>
-        <div className="stat-card">
+        </SpotlightCard>
+        <SpotlightCard className="stat-card" spotlightColor="#20C997">
           <span className="stat-icon">✅</span>
           <div>
             <div className="stat-value">{todayPaid.length}</div>
             <div className="stat-label">Paid Orders</div>
           </div>
-        </div>
-        <div className={`stat-card ${(unpaidCount + pendingProofs.length) > 0 ? "alert" : ""}`}>
+        </SpotlightCard>
+        <SpotlightCard className={`stat-card ${(unpaidCount + pendingProofs.length) > 0 ? "alert" : ""}`} spotlightColor="#20C997">
           <span className="stat-icon">⏳</span>
           <div>
             <div className="stat-value">{unpaidCount + pendingProofs.length}</div>
             <div className="stat-label">Awaiting Action</div>
           </div>
-        </div>
+        </SpotlightCard>
       </div>
 
       {/* Main Tabs */}
