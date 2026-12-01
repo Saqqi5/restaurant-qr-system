@@ -5,6 +5,7 @@ import { useAuth } from "../contexts/AuthContext";
 import LoginDrawer from "../components/LoginDrawer";
 import Aurora from "../components/react-bits/Aurora/Aurora";
 import SplitText from "../components/react-bits/SplitText/SplitText";
+import FadeContent from "../components/react-bits/FadeContent/FadeContent";
 
 // Native Autofill plugin (registered in MainActivity): commit() asks
 // Android to show the Google "Save password?" prompt after a successful
@@ -79,6 +80,7 @@ export default function LoginPage() {
         {!isNative && <a href="/" className="login-back-link">← Back to home</a>}
       </div>
       <LoginDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+      <FadeContent blur duration={0.9} once>
       <div className="login-card">
         <div className="login-logo">
           {logoFailed ? (
@@ -145,6 +147,7 @@ export default function LoginPage() {
           .
         </div>
       </div>
+      </FadeContent>
     </div>
   );
 }

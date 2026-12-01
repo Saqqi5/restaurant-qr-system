@@ -29,7 +29,7 @@
  *   - restaurant_id, verified, created_at
  */
 
-import { expiryDateFrom, demoExpiryDateFrom, paidExpiryDateFrom, canUseDelivery } from "./plans";
+import { expiryDateFrom, demoExpiryDateFrom, paidExpiryDateFrom } from "./plans";
 import { DEMO_MENU_SEED } from "./demoMenuSeed";
 
 import {
@@ -380,16 +380,17 @@ export async function getDemoRestaurants() {
 
 // Public "Order Online" directory: real restaurants taking online
 // (delivery) orders. A restaurant appears ONLY when the super admin has
-// ticked "Public ordering enabled" for it — delivery alone does not list
-// it. Demos are excluded (real orders would pollute them), and so are
-// frozen / inactive ones. Delivery needs a Premium plan (or a delivery
-// override) AND delivery switched on in Settings. Sorted by name.
-// Restaurant docs are publicly readable, so this is a plain query.
+// ticked "Public ordering enabled" for it — that one tick IS the whole
+// online-ordering feature (directory listing + home delivery together);
+// no plan includes it and delivery is never granted alone. Demos are
+// excluded (real orders would pollute them), and so are frozen / inactive
+// ones. Sorted by name. Restaurant docs are publicly readable, so this
+// is a plain query.
 export async function getOrderableRestaurants() {
   const snap = await getDocs(restaurantsCol());
   return snap.docs
     .map((d) => ({ id: d.id, ...d.data() }))
-    .filter((r) => !r.is_demo && r.is_frozen !== true && r.active !== false && r.public_ordering === true && canUseDelivery(r.plan, r) && r.delivery_enabled === true)
+    .filter((r) => !r.is_demo && r.is_frozen !== true && r.active !== false && r.public_ordering === true)
     .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
 }
 
@@ -532,7 +533,10 @@ export async function createOrder(restaurantId, data) {
   // Home delivery: no table (table_number 0), a flat delivery fee added
   // AFTER tax (fees are not taxed), and the customer's contact + address
   // on the order so the kitchen and the rider know where it goes.
+  // Parcel (takeaway): also no table (0) — staff place it at the counter
+  // for a walk-in customer who takes the food away; no delivery fee.
   const isDelivery = data.order_type === "delivery";
+  const isParcel = data.order_type === "parcel";
   const deliveryFee = isDelivery ? Math.max(0, Number(data.delivery_fee) || 0) : 0;
 
   // Sequential order number for today (KOT / receipt friendly). Falls back
@@ -551,7 +555,7 @@ export async function createOrder(restaurantId, data) {
   const ref = doc(ordersCol(restaurantId));
   const order = {
     id: ref.id,
-    table_number: isDelivery ? 0 : parseInt(data.table_number, 10),
+    table_number: (isDelivery || isParcel) ? 0 : parseInt(data.table_number, 10),
     items: sanitizedItems,
     status: "pending",
     subtotal: bill.subtotal,
@@ -569,9 +573,10 @@ export async function createOrder(restaurantId, data) {
     estimated_ready: estimatedReady,
     notes: (data.notes || "").trim(),
     created_by: data.created_by || "customer",
-    // Order type: "dine_in" (table) or "delivery" (home). Delivery orders
-    // carry the customer + address; dine-in orders leave them blank.
-    order_type: isDelivery ? "delivery" : "dine_in",
+    // Order type: "dine_in" (table), "delivery" (home) or "parcel"
+    // (takeaway, counter). Delivery orders carry the customer + address;
+    // dine-in and parcel orders leave them blank.
+    order_type: isParcel ? "parcel" : isDelivery ? "delivery" : "dine_in",
     customer_name: isDelivery ? String(data.customer_name || "").trim() : "",
     customer_phone: isDelivery ? String(data.customer_phone || "").trim() : "",
     delivery_address: isDelivery ? String(data.delivery_address || "").trim() : "",

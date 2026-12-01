@@ -102,7 +102,7 @@ service cloud.firestore {
         && request.resource.data.notes is string
         && request.resource.data.notes.size() <= 300
         && request.resource.data.created_by is string
-        && request.resource.data.get('order_type', 'dine_in') in ['dine_in', 'delivery']
+        && request.resource.data.get('order_type', 'dine_in') in ['dine_in', 'delivery', 'parcel']
         // Delivery orders carry no table (0) and must bring the customer's
         // details + a non-negative fee; dine-in orders always have a table.
         && (request.resource.data.get('order_type', 'dine_in') != 'delivery'

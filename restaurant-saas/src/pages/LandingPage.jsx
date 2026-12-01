@@ -370,7 +370,7 @@ const FEATURES = [
   {
     icon: "🛵",
     title: "Home Delivery",
-    desc: "Customers order from home too — cash on delivery, a delivery fee, and live status from the kitchen to the doorstep.",
+    desc: "An extra the super admin switches on for your restaurant — customers order from home too, cash on delivery, a delivery fee, and live status from the kitchen to the doorstep.",
   },
   {
     icon: "🏪",

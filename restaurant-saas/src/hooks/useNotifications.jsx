@@ -87,6 +87,7 @@ let toastId = 0;
 function newOrderMessage(order, branchName) {
   const suffix = branchName ? ` • ${branchName}` : "";
   if (order.order_type === "delivery") return `🔔 New delivery order${suffix}`;
+  if (order.order_type === "parcel") return `🔔 New parcel order${suffix}`;
   const table = `Table ${order.table_number}`;
   return String(order.created_by || "").startsWith("cust_")
     ? `🔔 New customer order — ${table}${suffix}`

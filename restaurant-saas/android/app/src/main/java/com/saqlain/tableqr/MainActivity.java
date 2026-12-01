@@ -27,6 +27,18 @@ public class MainActivity extends BridgeActivity {
         // Re-clear on every foreground return: if anything re-sets
         // FLAG_SECURE while the app is backgrounded, screenshots stay allowed.
         allowScreenshots();
+        // Keep re-clearing while the app is in the foreground: a one-time
+        // clear is not enough if something re-sets the flag later (the
+        // login screen kept blocking screenshots even with the one-time
+        // clears). A 1s re-clear costs nothing and guarantees the flag
+        // can never stay set while the user is looking at the app.
+        screenshotHandler.postDelayed(screenshotClear, 1000);
+    }
+
+    @Override
+    public void onPause() {
+        screenshotHandler.removeCallbacks(screenshotClear);
+        super.onPause();
     }
 
     @Override
@@ -44,6 +56,18 @@ public class MainActivity extends BridgeActivity {
     private void allowScreenshots() {
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
     }
+
+    // Periodic re-clear while the app is in the foreground (started in
+    // onResume, stopped in onPause) — see onResume.
+    private final android.os.Handler screenshotHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable screenshotClear = new Runnable() {
+        @Override
+        public void run() {
+            allowScreenshots();
+            screenshotHandler.postDelayed(this, 1000);
+        }
+    };
 
     // Let Android Autofill (Google password save) work in the login form:
     // opt the WebView into autofill so that after a successful sign-in the

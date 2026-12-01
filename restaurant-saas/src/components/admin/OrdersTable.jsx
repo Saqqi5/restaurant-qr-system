@@ -113,7 +113,7 @@ export function OrdersTable({ orders, restaurantId, showActions = true, onSelect
       {pendingDelete && (
         <ConfirmModal
           title="Delete this order?"
-          message={`Delete Order #${pendingDelete.order_number ?? pendingDelete.id?.slice(-6).toUpperCase()} (${pendingDelete.order_type === "delivery" ? "Delivery" : `Table ${pendingDelete.table_number}`})? It will be saved as Cancelled — it stays in history with who deleted it.`}
+          message={`Delete Order #${pendingDelete.order_number ?? pendingDelete.id?.slice(-6).toUpperCase()} (${pendingDelete.order_type === "parcel" ? "Parcel" : pendingDelete.order_type === "delivery" ? "Delivery" : `Table ${pendingDelete.table_number}`})? It will be saved as Cancelled — it stays in history with who deleted it.`}
           confirmLabel="Delete Order"
           danger
           onConfirm={confirmDeleteOrder}

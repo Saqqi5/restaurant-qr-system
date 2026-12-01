@@ -577,7 +577,6 @@ function EditRestaurantModal({ restaurant, owners = [], onClose, onSave }) {
     promo_start: restaurant.promo_start || "",
     promo_end: restaurant.promo_end || "",
     order_taker_enabled: restaurant.order_taker_enabled === true,
-    delivery_override: restaurant.delivery_override === true,
     // Public ordering is a super-admin-only switch: only restaurants with
     // this ticked appear on the public "Order Online" directory.
     public_ordering: restaurant.public_ordering === true,
@@ -794,14 +793,6 @@ function EditRestaurantModal({ restaurant, owners = [], onClose, onSave }) {
               Order Taker mode enabled
             </label>
             <p className="form-hint">Standard and Premium plans include Order Taker mode. Tick this to enable it for this restaurant even on the Basic plan.</p>
-          </div>
-          <div className="form-group-inline">
-            <label>
-              <input type="checkbox" checked={!!form.delivery_override}
-                onChange={(e) => setForm({ ...form, delivery_override: e.target.checked })} />
-              Home Delivery enabled
-            </label>
-            <p className="form-hint">Premium plans include Home Delivery. Tick this to enable it for this restaurant even on a lower plan.</p>
           </div>
           <div className="form-group-inline">
             <label>

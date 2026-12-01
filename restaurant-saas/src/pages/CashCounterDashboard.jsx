@@ -255,7 +255,7 @@ export default function CashCounterDashboard() {
               >
                 <div className="order-card-header">
                   <div>
-                    <span className="table-label">{order.order_type === "delivery" ? "🛵 Delivery" : `Table ${order.table_number}`} • #{order.order_number ?? order.id?.slice(-6).toUpperCase()}</span>
+                    <span className="table-label">{order.order_type === "parcel" ? "📦 Parcel" : order.order_type === "delivery" ? "🛵 Delivery" : `Table ${order.table_number}`} • #{order.order_number ?? order.id?.slice(-6).toUpperCase()}</span>
                     <span className="order-time">{formatTime(order.created_at)}</span>
                   </div>
                   <div className="order-header-right">
@@ -501,7 +501,7 @@ export default function CashCounterDashboard() {
       {pendingDelete && (
         <ConfirmModal
           title="Delete this order?"
-          message={`Delete Order #${pendingDelete.order_number ?? pendingDelete.id?.slice(-6).toUpperCase()} (${pendingDelete.order_type === "delivery" ? "Delivery" : `Table ${pendingDelete.table_number}`})? It will be saved as Cancelled — it stays in history with who deleted it.`}
+          message={`Delete Order #${pendingDelete.order_number ?? pendingDelete.id?.slice(-6).toUpperCase()} (${pendingDelete.order_type === "parcel" ? "Parcel" : pendingDelete.order_type === "delivery" ? "Delivery" : `Table ${pendingDelete.table_number}`})? It will be saved as Cancelled — it stays in history with who deleted it.`}
           confirmLabel="Delete Order"
           danger
           onConfirm={confirmDeleteOrder}

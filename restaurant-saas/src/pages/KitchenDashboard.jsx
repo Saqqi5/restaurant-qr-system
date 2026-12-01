@@ -199,7 +199,7 @@ export default function KitchenDashboard() {
                     className={`kitchen-card ${isOverdue(order) ? "overdue" : ""} ${order.is_addon ? "addon" : ""}`}
                   >
                     <div className="kitchen-card-header">
-                      <span className="table-badge">{order.order_type === "delivery" ? "🛵 Delivery" : `Table ${order.table_number}`} • #{order.order_number ?? order.id?.slice(-6).toUpperCase()}</span>
+                      <span className="table-badge">{order.order_type === "parcel" ? "📦 Parcel" : order.order_type === "delivery" ? "🛵 Delivery" : `Table ${order.table_number}`} • #{order.order_number ?? order.id?.slice(-6).toUpperCase()}</span>
                       <span className="order-age" style={isLate(order) ? { color: "#E74C3C", fontWeight: 800 } : {}}>
                         ⏱ {getOrderAge(order.created_at)}
                       </span>

@@ -33,6 +33,11 @@ export default function OrderTakerPage() {
   const [menuItems, setMenuItems] = useState([]);
   const [orders, setOrders] = useState([]);
   const [selectedTable, setSelectedTable] = useState(null);
+  // Parcel (takeaway): a walk-in customer takes the food away — no table.
+  // Only the admin and the cashier see this option (his 2026-12-01 order);
+  // the server and the kitchen never place parcel orders.
+  const [isParcel, setIsParcel] = useState(false);
+  const canParcel = ["general_admin", "branch_manager", "cash_counter"].includes(userProfile?.role);
   const [cart, setCart] = useState({}); // itemId -> qty
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
@@ -127,15 +132,16 @@ export default function OrderTakerPage() {
   }
 
   async function placeOrder() {
-    if (!selectedTable || cartItems.length === 0 || placing) return;
+    if ((!selectedTable && !isParcel) || cartItems.length === 0 || placing) return;
     setPlacing(true);
     setError("");
     try {
-      const isAddon = orders.some(
+      const isAddon = !isParcel && orders.some(
         (o) => Number(o.table_number) === Number(selectedTable) && o.payment_status === "unpaid" && o.status !== "cancelled"
       );
       const order = await createOrder(restaurantId, {
-        table_number: selectedTable,
+        table_number: isParcel ? 0 : selectedTable,
+        order_type: isParcel ? "parcel" : "dine_in",
         items: cartItems.map((i) => ({ ...i, quantity: i.qty })),
         notes: note,
         created_by: userProfile?.id || "staff",
@@ -145,6 +151,7 @@ export default function OrderTakerPage() {
       setReceiptOrder(order);
       setCart({});
       setNote("");
+      setIsParcel(false);
     } catch (e) {
       setError(e.message || "Could not place the order.");
     }
@@ -227,7 +234,7 @@ export default function OrderTakerPage() {
               key={t}
               type="button"
               className={`taker-table-btn ${selectedTable === t ? "selected" : ""} ${active > 0 ? "busy" : ""}`}
-              onClick={() => setSelectedTable(t)}
+              onClick={() => { setSelectedTable(t); setIsParcel(false); }}
             >
               <span>Table {t}</span>
               {active > 0 && <span className="taker-table-count">{active} active</span>}
@@ -235,6 +242,16 @@ export default function OrderTakerPage() {
           );
         })}
       </div>
+      {canParcel && (
+        <button
+          type="button"
+          className={`taker-table-btn ${isParcel ? "selected" : ""}`}
+          style={{ marginTop: 10, width: "100%" }}
+          onClick={() => { setIsParcel(true); setSelectedTable(null); }}
+        >
+          <span>📦 Parcel — customer takes it away</span>
+        </button>
+      )}
 
       <div className="taker-layout">
         {/* 2 — Menu */}
@@ -306,11 +323,11 @@ export default function OrderTakerPage() {
         <aside className="taker-cart">
           <div className="taker-cart-card">
             <h3 style={{ margin: "0 0 10px" }}>
-              🧾 New Order{selectedTable ? ` — Table ${selectedTable}` : ""}
+              🧾 New Order{isParcel ? " — 📦 Parcel" : selectedTable ? ` — Table ${selectedTable}` : ""}
             </h3>
             {cartItems.length === 0 ? (
               <p style={{ color: "var(--color-muted)", fontSize: 13 }}>
-                Pick a table, then add dishes from the menu.
+                Pick a table{canParcel ? " or Parcel" : ""}, then add dishes from the menu.
               </p>
             ) : (
               <>
@@ -349,12 +366,12 @@ export default function OrderTakerPage() {
                   className="btn-primary"
                   style={{ width: "100%" }}
                   onClick={placeOrder}
-                  disabled={!selectedTable || cartItems.length === 0 || placing}
+                  disabled={(!selectedTable && !isParcel) || cartItems.length === 0 || placing}
                 >
                   {placing ? "Placing..." : `✅ Place Order • ${formatPrice(bill.total, currency)}`}
                 </button>
-                {!selectedTable && (
-                  <p className="form-hint">Select a table first.</p>
+                {!selectedTable && !isParcel && (
+                  <p className="form-hint">Select a table{canParcel ? " or Parcel" : ""} first.</p>
                 )}
               </>
             )}

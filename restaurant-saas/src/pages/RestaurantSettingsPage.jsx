@@ -86,17 +86,18 @@ export default function RestaurantSettingsPage() {
     promo_start: "",
     promo_end: "",
   });
-  // Home Delivery is a Premium feature: the plan must allow it (Premium,
-  // or the administrator's override) before the owner can switch it on.
-  // delivery_override is set only by the administrator — never saved here.
-  const [deliveryOverride, setDeliveryOverride] = useState(false);
+  // Home Delivery comes WITH Public Ordering — one feature, granted by
+  // the super admin as an extra beyond the plan (public_ordering). No
+  // plan includes it on its own. The restaurant's own delivery toggle
+  // below only sets the fee and areas — it does not switch delivery on.
+  const [publicOrdering, setPublicOrdering] = useState(false);
   const [deliveryCurrency, setDeliveryCurrency] = useState("Rs.");
   // domainInfo must be declared BEFORE deliveryLink (TDZ, 2026-11-20):
   // deliveryLink reads domainInfo.custom_domain, and a const used before
   // its own declaration throws "Cannot access before initialization" and
   // blanks the whole page.
   const [domainInfo, setDomainInfo] = useState({ custom_domain: null, domain_request: null });
-  const deliveryAllowed = canUseDelivery(plan, { delivery_override: deliveryOverride });
+  const deliveryAllowed = canUseDelivery(plan, { public_ordering: publicOrdering });
   const deliveryLink = buildDeliveryUrl(restaurantId, "saas", domainInfo.custom_domain);
   const [loaded, setLoaded] = useState(false);
   // Last-saved settings (for the activity log): the values as they were
@@ -151,7 +152,7 @@ export default function RestaurantSettingsPage() {
       if (r) {
         setPlan(normalizePlan(r.plan));
         setDomainInfo({ custom_domain: r.custom_domain || null, domain_request: r.domain_request || null });
-        setDeliveryOverride(r.delivery_override === true);
+        setPublicOrdering(r.public_ordering === true);
         setDeliveryCurrency(r.currency || "Rs.");
         setMenuOrder(Array.isArray(r.menu_category_order) ? [...r.menu_category_order] : null);
         setForm({
@@ -461,9 +462,9 @@ export default function RestaurantSettingsPage() {
           {!deliveryAllowed ? (
             <div className="locked-notice">
               <div className="locked-icon">🔒</div>
-              <div className="locked-title">Home Delivery is a Premium feature</div>
+              <div className="locked-title">Home Delivery comes with Public Ordering</div>
               <div className="locked-desc">
-                Upgrade to Premium or contact your administrator — Telegram @SAQLYNDIGITAL
+                Ask the super admin to switch Public Ordering on for your restaurant — Telegram @SAQLYNDIGITAL
               </div>
             </div>
           ) : (
@@ -475,6 +476,7 @@ export default function RestaurantSettingsPage() {
                     onChange={(e) => setForm({ ...form, delivery_enabled: e.target.checked })} />
                   Enable Home Delivery
                 </label>
+                <p className="form-hint">Delivery itself is switched on by the super admin (Public ordering) — this only sets your fee and delivery areas below.</p>
               </div>
               {form.delivery_enabled && (
                 <>

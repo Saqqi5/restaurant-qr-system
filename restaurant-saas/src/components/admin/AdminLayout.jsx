@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { subscribeToRestaurantPayments, subscribeToMultiPayments, getRestaurant } from "../../config/db";
 import { useAuth } from "../../contexts/AuthContext";
 import ChangePasswordModal from "./ChangePasswordModal";
+import SplitText from "../react-bits/SplitText/SplitText";
+import FadeContent from "../react-bits/FadeContent/FadeContent";
 
 export default function AdminLayout({ children, title, subtitle, onLogout, userProfile, compact }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -80,7 +82,7 @@ export default function AdminLayout({ children, title, subtitle, onLogout, userP
         <div className="topbar-brand">
           <div className="topbar-brand-name">SAQL<span>YN</span></div>
           <div className="topbar-brand-text" style={{ marginLeft: 12 }}>
-            <div className="brand-title">{restaurantName || title}</div>
+            <div className="brand-title"><SplitText tag="span" text={restaurantName || title || ""} delay={30} duration={0.8} splitType="chars" textAlign="left" /></div>
             {subtitle && <div className="brand-subtitle">{restaurantName ? `${title} • ${subtitle}` : subtitle}</div>}
             {!subtitle && restaurantName && <div className="brand-subtitle">{title}</div>}
           </div>
@@ -166,7 +168,9 @@ export default function AdminLayout({ children, title, subtitle, onLogout, userP
       {/* Main content */}
       <main className="admin-main">
         <div className="admin-content">
-          {children}
+          <FadeContent blur duration={0.7} once>
+            {children}
+          </FadeContent>
         </div>
       </main>
 

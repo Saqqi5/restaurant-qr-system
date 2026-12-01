@@ -164,13 +164,14 @@ export function getPlanLimitsLine(planKey) {
   return `${tables} tables · ${staff} staff logins · ${menuText}`;
 }
 
-// Home Delivery — a Premium feature (his 2026-11-17 order): Premium plans
-// include it; on any other plan the super admin may enable it for one
-// restaurant (restaurant.delivery_override), the same override pattern as
-// Order Taker mode.
+// Home Delivery comes WITH Public Ordering — one feature, granted by the
+// super admin as an extra beyond the plan (restaurant.public_ordering).
+// No plan includes it on its own, and there is no separate "delivery
+// alone" grant anymore (delivery_override removed 2026-12-01). The
+// restaurant's own delivery toggle in Settings only sets the fee/areas —
+// it does not switch delivery on or off.
 export function canUseDelivery(plan, restaurant) {
-  const key = plan ? normalizePlan(plan) : "basic";
-  return key === "premium" || restaurant?.delivery_override === true;
+  return restaurant?.public_ordering === true;
 }
 
 // Each plan card shows only the features that DIFFER (LandingPage +
@@ -181,8 +182,10 @@ export function canUseDelivery(plan, restaurant) {
 // check. On top, Basic and Standard each show one or two headline Premium
 // features struck-through, so a buyer sees what the next plan unlocks
 // (his 2026-11-16 order — the full list on every card is gone).
-// Basic teasers: Order Taker mode + Custom domain + Home delivery.
-// Standard teasers: Custom domain + Home delivery. Order = card order.
+// Basic teasers: Order Taker mode + Custom domain.
+// Standard teasers: Custom domain. Order = card order.
+// (Home delivery is NOT a plan feature — it comes with Public Ordering,
+// granted by the super admin as an extra beyond the plan.)
 export function getPlanFeatures(planKey) {
   const key = normalizePlan(planKey);
   const std = key !== "basic"; // Standard + Premium
@@ -197,7 +200,6 @@ export function getPlanFeatures(planKey) {
   }
   if (prem) own.push(
     { text: `Custom domain — PKR ${DOMAIN_CHARGE_PKR_PER_YEAR.toLocaleString("en-US")}/year`, included: true },
-    { text: "Home delivery", included: true },
   );
   // Custom logo: free on Premium; on Basic and Standard the customer can
   // buy it from us for the one-time fee (his 2026-11-16 order — the line
@@ -216,12 +218,10 @@ export function getPlanFeatures(planKey) {
     own.push(
       { text: "Order Taker mode", included: false },
       { text: "Custom domain", included: false },
-      { text: "Home delivery", included: false },
     );
   }
   if (key === "standard") own.push(
     { text: "Custom domain", included: false },
-    { text: "Home delivery", included: false },
   );
   return own;
 }

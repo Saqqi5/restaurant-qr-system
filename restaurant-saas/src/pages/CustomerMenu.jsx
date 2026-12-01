@@ -17,6 +17,8 @@ import OrderTracker from "../components/customer/OrderTracker";
 import RestaurantHeader from "../components/customer/RestaurantHeader";
 import RestaurantLogo from "../components/customer/RestaurantLogo";
 import ReceiptModal from "../components/ReceiptModal";
+import SplitText from "../components/react-bits/SplitText/SplitText";
+import FadeContent from "../components/react-bits/FadeContent/FadeContent";
 
 export default function CustomerMenu() {
   const { restaurant, tableNumber, restaurantId, loading } = useTenant();
@@ -166,7 +168,7 @@ export default function CustomerMenu() {
   const isDeliveryMode = tableNumber == null && orderMode === "delivery" && deliveryStarted;
   // Home Delivery is a Premium feature: the plan must allow it AND the
   // owner must have switched it on in Settings.
-  const deliveryOffered = canUseDelivery(restaurant?.plan, restaurant) && restaurant?.delivery_enabled === true;
+  const deliveryOffered = canUseDelivery(restaurant?.plan, restaurant);
   const deliveryFee = Number(restaurant?.delivery_fee) || 0;
   const freeDeliveryAbove = Number(restaurant?.free_delivery_above) || 0;
 
@@ -541,9 +543,10 @@ export default function CustomerMenu() {
       return (
         <div className="customer-app" style={themeVars}>
           <RestaurantHeader restaurant={restaurant} hideIndicator />
+          <FadeContent blur duration={0.8} once>
           <div className="error-state">
             <div className="error-icon">🍽️</div>
-            <h2>Welcome to {restaurant?.name}</h2>
+            <SplitText tag="h2" text={`Welcome to ${restaurant?.name || ""}`} delay={40} duration={0.9} splitType="words" textAlign="center" />
             <p>How would you like to order?</p>
           <div style={{ display: "flex", flexDirection: "column", gap: 12, width: "100%", maxWidth: 320, marginTop: 8 }}>
             <button className="btn-primary" onClick={() => setOrderMode("dine_in")}>
@@ -557,6 +560,7 @@ export default function CustomerMenu() {
             <p style={{ fontSize: 13, color: "var(--color-muted)" }}>Delivers to: {restaurant.delivery_areas}</p>
           )}
           </div>
+          </FadeContent>
         </div>
       );
     }
@@ -595,6 +599,7 @@ export default function CustomerMenu() {
       return (
         <div className="customer-app" style={themeVars}>
           <RestaurantHeader restaurant={restaurant} modeLabel="Home Delivery" />
+          <FadeContent blur duration={0.8} once>
           <div className="error-state">
           <div className="error-icon">🛵</div>
           <h2>Home Delivery</h2>
@@ -644,6 +649,7 @@ export default function CustomerMenu() {
             {restaurant?.delivery_areas ? ` · Delivers to: ${restaurant.delivery_areas}` : ""}
           </p>
           </div>
+          </FadeContent>
         </div>
       );
     }

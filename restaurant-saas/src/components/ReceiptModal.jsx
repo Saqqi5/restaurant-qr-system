@@ -219,7 +219,7 @@ export default function ReceiptModal({ order, restaurantId, restaurantName, rest
               </div>
             )}
             <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>{displayOrder.order_type === "delivery" ? "🛵 Delivery" : "Table"}</span><strong>{displayOrder.order_type === "delivery" ? "Home Delivery" : displayOrder.table_number}</strong>
+              <span>{displayOrder.order_type === "parcel" ? "📦 Parcel" : displayOrder.order_type === "delivery" ? "🛵 Delivery" : "Table"}</span><strong>{displayOrder.order_type === "parcel" ? "Takeaway" : displayOrder.order_type === "delivery" ? "Home Delivery" : displayOrder.table_number}</strong>
             </div>
             {displayOrder.order_type === "delivery" && displayOrder.customer_name && (
               <div style={{ display: "flex", justifyContent: "space-between" }}>
