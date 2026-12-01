@@ -8,8 +8,8 @@ import { useNow } from "../../hooks/useNow";
 import ConfirmModal from "./ConfirmModal";
 
 const STATUS_COLORS = {
-  pending: "#ff6b35", confirmed: "#f7931e", preparing: "#4a90d9",
-  ready: "#27ae60", served: "#8e8e8e", paid: "#27ae60", cancelled: "#e05252",
+  pending: "#E74C3C", confirmed: "#F59E0B", preparing: "#4a90d9",
+  ready: "#27ae60", served: "#8e8e8e", paid: "#27ae60", cancelled: "#E74C3C",
   out_for_delivery: "#4a90d9", delivered: "#27ae60",
 };
 
@@ -76,7 +76,7 @@ export function OrdersTable({ orders, restaurantId, showActions = true, onSelect
                   {order.items?.map((i) => `${i.name} ×${i.quantity}`).join(", ")}
                 </span>
                 {order.status === "cancelled" && order.cancelled_by_name && (
-                  <span className="order-row-items" style={{ color: "#e05252" }}>
+                  <span className="order-row-items" style={{ color: "#E74C3C" }}>
                     Cancelled by {order.cancelled_by_name}
                   </span>
                 )}
@@ -84,7 +84,7 @@ export function OrdersTable({ orders, restaurantId, showActions = true, onSelect
             </div>
             <div className="order-row-right">
               <span className="order-row-total">{formatPrice(getOrderPayable(order).payable, order._currency || currency)}</span>
-              <span className="status-dot" style={{ background: payState === "overdue" ? "#e05252" : payState === "pending" ? "#f5a623" : STATUS_COLORS[order.status] || "#888" }}>
+              <span className="status-dot" style={{ background: payState === "overdue" ? "#E74C3C" : payState === "pending" ? "#F59E0B" : STATUS_COLORS[order.status] || "#888" }}>
                 {order.status === "out_for_delivery" ? "out for delivery" : payState === "overdue" ? "🔴 payment overdue" : payState === "pending" ? "🟡 payment pending" : order.status}
               </span>
               <span className={`payment-dot ${order.payment_status}`}>

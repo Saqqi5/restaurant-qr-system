@@ -258,8 +258,8 @@ export function ToastContainer({ toasts, onDismiss }) {
           onClick={() => onDismiss(t.id)}
           style={{
             background: "#1a1a1a",
-            border: `1px solid ${t.type === "order" ? "#e85d04" : t.type === "served" ? "#e05252" : t.type === "waiter" ? "#ff6b35" : "#333"}`,
-            borderLeft: `4px solid ${t.type === "order" ? "#e85d04" : t.type === "served" ? "#e05252" : t.type === "waiter" ? "#ff6b35" : "#4a90d9"}`,
+            border: `1px solid ${t.type === "order" ? "#F59E0B" : t.type === "served" ? "#E74C3C" : t.type === "waiter" ? "#F59E0B" : "#333"}`,
+            borderLeft: `4px solid ${t.type === "order" ? "#F59E0B" : t.type === "served" ? "#E74C3C" : t.type === "waiter" ? "#F59E0B" : "#4a90d9"}`,
             color: "#f0f0f0", padding: "12px 16px",
             borderRadius: 10, fontSize: 13, cursor: "pointer",
             boxShadow: "0 4px 20px rgba(0,0,0,0.5)",

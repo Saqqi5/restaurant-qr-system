@@ -34,7 +34,7 @@ export default class ErrorBoundary extends Component {
       <div style={{ minHeight: "100vh", background: "#070C0C", color: "#fff", padding: 24, fontFamily: "system-ui, sans-serif" }}>
         <h1 style={{ fontSize: 20, marginBottom: 8 }}>⚠️ Something went wrong</h1>
         <p style={{ color: "#ccc", marginBottom: 16 }}>The page could not load. Please send a screenshot of this error.</p>
-        <div style={{ background: "#111", border: "1px solid #e05252", borderRadius: 8, padding: 12, marginBottom: 16, overflowX: "auto" }}>
+        <div style={{ background: "#111", border: "1px solid #E74C3C", borderRadius: 8, padding: 12, marginBottom: 16, overflowX: "auto" }}>
           <strong style={{ color: "#ff8a80" }}>{err?.name || "Error"}: {err?.message || "Unknown error"}</strong>
           {this.state.info?.componentStack && (
             <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, color: "#aaa", marginTop: 8 }}>{this.state.info.componentStack}</pre>

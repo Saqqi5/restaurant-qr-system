@@ -8,8 +8,8 @@ import ReceiptModal from "../components/ReceiptModal";
 import { useNotifications, ToastContainer } from "../hooks/useNotifications";
 
 const ORDER_STAGES = [
-  { status: "pending", label: "New Orders", color: "#ff6b35", icon: "🔔" },
-  { status: "confirmed", label: "Confirmed", color: "#f7931e", icon: "✅" },
+  { status: "pending", label: "New Orders", color: "#E74C3C", icon: "🔔" },
+  { status: "confirmed", label: "Confirmed", color: "#F59E0B", icon: "✅" },
   { status: "preparing", label: "Preparing", color: "#4a90d9", icon: "👨‍🍳" },
   { status: "ready", label: "Ready to Serve", color: "#27ae60", icon: "🎯" },
 ];
@@ -200,7 +200,7 @@ export default function KitchenDashboard() {
                   >
                     <div className="kitchen-card-header">
                       <span className="table-badge">{order.order_type === "delivery" ? "🛵 Delivery" : `Table ${order.table_number}`} • #{order.order_number ?? order.id?.slice(-6).toUpperCase()}</span>
-                      <span className="order-age" style={isLate(order) ? { color: "#e05252", fontWeight: 800 } : {}}>
+                      <span className="order-age" style={isLate(order) ? { color: "#E74C3C", fontWeight: 800 } : {}}>
                         ⏱ {getOrderAge(order.created_at)}
                       </span>
                     </div>

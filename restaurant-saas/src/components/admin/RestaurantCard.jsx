@@ -157,7 +157,7 @@ export default function RestaurantCard({ restaurant, onEdit, onManageStaff, onVi
         <button className="rc-btn" onClick={onManageMenu} title="Add, edit or hide this restaurant's dishes">🍽️ Menu</button>
         <button className="rc-btn" onClick={onViewSettingsLog} title="See what the restaurant admin / branch manager changed in Settings, and when (only you can see this log)">📋 Settings Log</button>
         <button className="rc-btn" onClick={onDelete} title="Delete restaurant"
-          style={{ color: "#ff6b6b" }}>🗑️ Delete</button>
+          style={{ color: "#E74C3C" }}>🗑️ Delete</button>
       </div>
       <div className="rc-actions" style={{ marginTop: 8 }}>
         <button className="rc-btn" onClick={handleContinue} disabled={continuing} title="Extend the plan by 30 days">

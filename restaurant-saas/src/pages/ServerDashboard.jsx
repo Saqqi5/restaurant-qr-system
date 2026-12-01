@@ -196,12 +196,12 @@ export default function ServerDashboard() {
       {waiterCalls.filter((c) => c.status === "pending").length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
           {waiterCalls.filter((c) => c.status === "pending").map((c) => (
-            <div key={c.id} style={{ background: "#ff6b35", color: "#fff", borderRadius: 10, padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+            <div key={c.id} style={{ background: "#F59E0B", color: "#fff", borderRadius: 10, padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
               <strong>🙋 Table {c.table_number} called a waiter</strong>
               <div style={{ display: "flex", gap: 8 }}>
                 <button
                   onClick={() => updateWaiterCall(restaurantId, c.id, "acknowledged")}
-                  style={{ background: "#fff", color: "#ff6b35", border: "none", borderRadius: 8, padding: "6px 12px", fontWeight: 700, cursor: "pointer" }}
+                  style={{ background: "#fff", color: "#F59E0B", border: "none", borderRadius: 8, padding: "6px 12px", fontWeight: 700, cursor: "pointer" }}
                 >
                   On my way
                 </button>
@@ -219,11 +219,11 @@ export default function ServerDashboard() {
       {waiterCalls.filter((c) => c.status === "acknowledged").length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
           {waiterCalls.filter((c) => c.status === "acknowledged").map((c) => (
-            <div key={c.id} style={{ background: "#f7931e", color: "#fff", borderRadius: 10, padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+            <div key={c.id} style={{ background: "#F59E0B", color: "#fff", borderRadius: 10, padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
               <strong>🚶 Table {c.table_number} — waiter is on the way</strong>
               <button
                 onClick={() => updateWaiterCall(restaurantId, c.id, "done")}
-                style={{ background: "#fff", color: "#f7931e", border: "none", borderRadius: 8, padding: "6px 12px", fontWeight: 700, cursor: "pointer" }}
+                style={{ background: "#fff", color: "#F59E0B", border: "none", borderRadius: 8, padding: "6px 12px", fontWeight: 700, cursor: "pointer" }}
               >
                 Done
               </button>

@@ -63,9 +63,9 @@ export default function SettingsLogModal({ restaurantId, restaurantName, onClose
                   {(log.changes || []).map((c, i) => (
                     <li key={i} style={{ fontSize: 14, lineHeight: 1.5 }}>
                       <strong>{c.label || c.field}:</strong>{" "}
-                      <span style={{ color: "#e05252" }}>{c.from === "" ? "(empty)" : c.from}</span>
+                      <span style={{ color: "#E74C3C" }}>{c.from === "" ? "(empty)" : c.from}</span>
                       {" → "}
-                      <span style={{ color: "#12805c" }}>{c.to === "" ? "(empty)" : c.to}</span>
+                      <span style={{ color: "#27AE60" }}>{c.to === "" ? "(empty)" : c.to}</span>
                     </li>
                   ))}
                 </ul>

@@ -353,12 +353,12 @@ export default function SuperAdminOrdersPage() {
                       {order.status}
                     </span>
                     {order.status === "cancelled" && order.cancelled_by_name && (
-                      <div style={{ fontSize: 11, color: "#e05252", marginTop: 2 }}>
+                      <div style={{ fontSize: 11, color: "#E74C3C", marginTop: 2 }}>
                         by {order.cancelled_by_name}
                       </div>
                     )}
                     {order.hidden_from_restaurant && (
-                      <div style={{ fontSize: 11, color: "#b45309", marginTop: 2 }}>
+                      <div style={{ fontSize: 11, color: "#F59E0B", marginTop: 2 }}>
                         🙈 Hidden from restaurant{order.hidden_by_name ? ` by ${order.hidden_by_name}` : ""}
                       </div>
                     )}
@@ -463,10 +463,10 @@ export default function SuperAdminOrdersPage() {
         .ht-items { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-muted); }
         .ht-price { font-weight: 700; color: var(--color-primary); white-space: nowrap; }
         .btn-icon-danger {
-          background: none; border: 1px solid rgba(224, 82, 82, 0.4);
+          background: none; border: 1px solid rgba(231,76,60, 0.4);
           border-radius: 8px; padding: 6px 10px; font-size: 15px; cursor: pointer;
         }
-        .btn-icon-danger:hover { background: rgba(224, 82, 82, 0.15); }
+        .btn-icon-danger:hover { background: rgba(231,76,60, 0.15); }
       `}</style>
     </AdminLayout>
   );

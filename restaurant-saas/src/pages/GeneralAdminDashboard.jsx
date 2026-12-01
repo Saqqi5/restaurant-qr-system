@@ -678,7 +678,7 @@ export default function GeneralAdminDashboard() {
                 {reviews.map((r) => (
                   <div key={r.id} style={{ border: "1px solid var(--color-border)", borderRadius: 10, padding: "10px 14px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <span style={{ color: "#f5a623", fontSize: 16 }}>
+                      <span style={{ color: "#F59E0B", fontSize: 16 }}>
                         {"★".repeat(Number(r.rating) || 0)}{"☆".repeat(5 - (Number(r.rating) || 0))}
                       </span>
                       <span style={{ fontSize: 12, color: "var(--color-muted)" }}>

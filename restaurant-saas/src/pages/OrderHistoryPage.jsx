@@ -267,7 +267,7 @@ export default function OrderHistoryPage() {
                       {order.status === "out_for_delivery" ? "out for delivery" : order.status}
                     </span>
                     {order.status === "cancelled" && order.cancelled_by_name && (
-                      <div style={{ fontSize: 11, color: "#e05252", marginTop: 2 }}>
+                      <div style={{ fontSize: 11, color: "#E74C3C", marginTop: 2 }}>
                         by {order.cancelled_by_name}
                       </div>
                     )}

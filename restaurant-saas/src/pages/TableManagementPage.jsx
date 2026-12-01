@@ -371,8 +371,8 @@ export default function TableManagementPage() {
           font-size: 11px; padding: 3px 8px; border-radius: 10px;
           background: var(--color-surface); text-transform: capitalize;
         }
-        .status-pending  { background: rgba(255,107,53,0.15); color: #ff6b35; }
-        .status-confirmed{ background: rgba(247,147,30,0.15); color: #f7931e; }
+        .status-pending  { background: rgba(231,76,60,0.15); color: #E74C3C; }
+        .status-confirmed{ background: rgba(245,158,11,0.15); color: #F59E0B; }
         .status-preparing{ background: rgba(74,144,217,0.15); color: #4a90d9; }
         .status-ready    { background: rgba(39,174,96,0.15); color: #27ae60; }
       `}</style>

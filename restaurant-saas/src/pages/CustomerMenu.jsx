@@ -753,7 +753,7 @@ export default function CustomerMenu() {
           disabled={callingWaiter || waiterCalled}
           style={{
             bottom: cartCount > 0 ? 92 : 20,
-            background: waiterCalled ? "#27ae60" : "#ff6b35",
+            background: waiterCalled ? "#27ae60" : "#F59E0B",
             opacity: callingWaiter ? 0.6 : 1,
             // Clear white ring + strong colour-matched shadow so the button
             // reads as a distinct floating action, never part of a dish card.
@@ -1097,7 +1097,7 @@ export default function CustomerMenu() {
                         <button
                           key={s}
                           onClick={() => setRating(s)}
-                          style={{ background: "none", border: "none", fontSize: 32, cursor: "pointer", padding: 2, color: s <= rating ? "#f5a623" : "#ccc" }}
+                          style={{ background: "none", border: "none", fontSize: 32, cursor: "pointer", padding: 2, color: s <= rating ? "#F59E0B" : "#ccc" }}
                           aria-label={`${s} star${s > 1 ? "s" : ""}`}
                         >
                           ★
