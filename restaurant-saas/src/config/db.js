@@ -37,7 +37,8 @@ import {
   getDoc, getDocs, query, where, orderBy, limit, onSnapshot,
   serverTimestamp, Timestamp, arrayUnion, arrayRemove
 } from "firebase/firestore";
-import { db } from "./firebase";
+import { db, auth } from "./firebase";
+import { signInAnonymously } from "firebase/auth";
 
 // ── Collection References ──────────────────────────────────────────────────
 
@@ -541,6 +542,21 @@ export function subscribeToMenu(restaurantId, callback) {
 
 // ── Order Operations ───────────────────────────────────────────────────────
 
+// ── Customer token (anonymous auth) ────────────────────────────────────
+// His 2026-12-03 order: order reads are locked to the owner + staff
+// (firestore.rules). A customer never sees a login screen — the app signs
+// them in anonymously (no password, nothing to type) and every order and
+// payment they place is stamped with that anonymous UID (customer_uid).
+// Staff orders carry the staff UID instead. If Anonymous sign-in is not
+// enabled in the Firebase console, this throws auth/operation-not-allowed
+// and ordering is blocked with a clear message (the menu still loads).
+export async function ensureCustomerAuth() {
+  const current = auth.currentUser;
+  if (current) return current.uid;
+  const cred = await signInAnonymously(auth);
+  return cred.user.uid;
+}
+
 export async function createOrder(restaurantId, data) {
   const sanitizedItems = sanitizeOrderItems(data.items);
   if (sanitizedItems.length === 0) {
@@ -572,6 +588,10 @@ export async function createOrder(restaurantId, data) {
 
   // Sequential order number for today (KOT / receipt friendly). Falls back
   // to null when the count query can't run (e.g. rules not yet published).
+  // Under the locked rules (v4.49) a customer may not run this table-wide
+  // count — it is denied and the number stays null; the slip then shows
+  // the order ID suffix instead (see ReceiptModal). Staff orders still
+  // get sequential numbers.
   let orderNumber = null;
   try {
     const start = new Date();
@@ -604,6 +624,12 @@ export async function createOrder(restaurantId, data) {
     estimated_ready: estimatedReady,
     notes: (data.notes || "").trim(),
     created_by: data.created_by || "customer",
+    // Token system (v4.49): the Firebase Auth UID of whoever placed this
+    // order — the customer's anonymous UID, or the staff UID for
+    // Order-Taker / waiter orders. firestore.rules allow order reads
+    // ONLY to this UID + staff, so a stranger can never list orders.
+    // Null only if no one is signed in (create is then denied by rules).
+    customer_uid: auth.currentUser?.uid || null,
     // Demo note: on a demo restaurant this stamps the browser session
     // that placed the order (metadata only — staff views are NOT
     // filtered by it since v4.47). Staff orders (Order Taker / waiter)
@@ -744,7 +770,7 @@ export function subscribeToOrders(restaurantId, callback, filters = {}) {
   });
 }
 
-export function subscribeToTableOrders(restaurantId, tableNumber, callback) {
+export function subscribeToTableOrders(restaurantId, tableNumber, customerUid, callback) {
   const tableNum = parseInt(tableNumber, 10);
   // Today's orders for this table, any payment status — a paid order must
   // stay visible to the customer (with its receipt); only unpaid ones are
@@ -753,7 +779,12 @@ export function subscribeToTableOrders(restaurantId, tableNumber, callback) {
   const dayStart = new Date();
   dayStart.setHours(0, 0, 0, 0);
   const dayStartSec = Math.floor(dayStart.getTime() / 1000);
-  return onSnapshot(ordersCol(restaurantId), (snap) => {
+  // Token system (v4.49): the query is scoped to the caller's own orders
+  // (customer_uid) — under the locked rules a table-wide query is denied,
+  // so the table + day filters run client-side as before. No UID yet
+  // means no subscription (the caller resolves it first).
+  if (!customerUid) { callback([]); return () => {}; }
+  return onSnapshot(query(ordersCol(restaurantId), where("customer_uid", "==", customerUid)), (snap) => {
     const items = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(o => o.table_number === tableNum && (o.created_at?.seconds ?? dayStartSec) >= dayStartSec)
@@ -769,11 +800,15 @@ export function subscribeToTableOrders(restaurantId, tableNumber, callback) {
 // A delivery customer's own orders: there is no table to track, so the
 // session id is the key. Today's orders only (same day window as the
 // table orders, so yesterday's orders never linger in "My Orders").
-export function subscribeToSessionOrders(restaurantId, sessionId, callback) {
+export function subscribeToSessionOrders(restaurantId, customerUid, sessionId, callback) {
   const dayStart = new Date();
   dayStart.setHours(0, 0, 0, 0);
   const dayStartSec = Math.floor(dayStart.getTime() / 1000);
-  return onSnapshot(ordersCol(restaurantId), (snap) => {
+  // Token system (v4.49): same UID-scoped query as subscribeToTableOrders
+  // — the session id stays only as the client-side filter for delivery
+  // orders (there is no table to track).
+  if (!customerUid) { callback([]); return () => {}; }
+  return onSnapshot(query(ordersCol(restaurantId), where("customer_uid", "==", customerUid)), (snap) => {
     const items = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(o => o.created_by === sessionId && (o.created_at?.seconds ?? dayStartSec) >= dayStartSec)
@@ -808,6 +843,10 @@ export async function createPayment(data) {
     // Demo note: the browser session that paid (metadata only — the
     // demo cashier sees every proof since v4.47).
     demo_session: data.demo_session || null,
+    // Token system (v4.49): the Firebase Auth UID of whoever paid — the
+    // customer's anonymous UID. firestore.rules allow reading this proof
+    // ONLY to this UID + staff.
+    customer_uid: auth.currentUser?.uid || null,
   };
   await setDoc(ref, payment);
   return payment;

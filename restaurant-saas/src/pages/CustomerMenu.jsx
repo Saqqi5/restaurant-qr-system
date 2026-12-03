@@ -5,6 +5,7 @@ import { useAuth } from "../contexts/AuthContext";
 import {
   subscribeToMenu, createOrder, subscribeToTableOrders, subscribeToSessionOrders,
   createPayment, subscribeToPayment, calculateBill, isExpiredDemoItem, sortCategories,
+  ensureCustomerAuth,
   getOrderPayable, getEffectiveDiscount, getItemPrice, getItemOriginalPrice, callWaiter, submitReview
 } from "../config/db";
 import { canUseDelivery } from "../config/plans";
@@ -95,6 +96,13 @@ export default function CustomerMenu() {
   // "Waiter is on the way" until staff acknowledge it.
   const [waiterCalled, setWaiterCalled] = useState(false);
   const [waiterCallError, setWaiterCallError] = useState(false);
+  // Token system (v4.49): this browser's anonymous UID, resolved on mount.
+  // Order reads are locked to it in firestore.rules — without it the
+  // table subscription below is denied and ordering is blocked.
+  const [customerUid, setCustomerUid] = useState(null);
+  // Ordering failure message (e.g. Anonymous sign-in not enabled yet) —
+  // shown as a banner above the menu; the menu itself still loads.
+  const [orderError, setOrderError] = useState("");
   const [callingWaiter, setCallingWaiter] = useState(false);
 
   async function handleCallWaiter() {
@@ -212,23 +220,42 @@ export default function CustomerMenu() {
     return unsub;
   }, [restaurantId, restaurant?.is_demo]);
 
+  // Resolve the anonymous customer identity once, on mount. Staff testing
+  // the menu keep their own UID (they are already signed in).
+  useEffect(() => {
+    let live = true;
+    ensureCustomerAuth()
+      .then((uid) => { if (live) setCustomerUid(uid); })
+      .catch((e) => {
+        if (!live) return;
+        setOrderError(e?.code === "auth/operation-not-allowed"
+          ? "Ordering is being set up — please order at the counter for now."
+          : "Could not start your session — please try again or order at the counter.");
+      });
+    return () => { live = false; };
+  }, []);
+
   useEffect(() => {
     if (!restaurantId) return;
     let unsub;
+    // Token system: the subscription waits for the anonymous UID and is
+    // scoped to it server-side — without the UID the query is denied by
+    // the locked rules, so an unresolved identity shows no orders.
+    if (!customerUid) { setTableOrders([]); return; }
     if (isDeliveryMode) {
       // No table: this browser's own delivery orders, by session id.
-      unsub = subscribeToSessionOrders(restaurantId, mySessionId, (orders) => {
+      unsub = subscribeToSessionOrders(restaurantId, customerUid, mySessionId, (orders) => {
         setTableOrders(orders);
       });
     } else if (effectiveTable) {
-      unsub = subscribeToTableOrders(restaurantId, effectiveTable, (orders) => {
+      unsub = subscribeToTableOrders(restaurantId, effectiveTable, customerUid, (orders) => {
         setTableOrders(orders);
       });
     } else {
       setTableOrders([]);
     }
     return () => unsub?.();
-  }, [restaurantId, effectiveTable, isDeliveryMode, mySessionId]);
+  }, [restaurantId, effectiveTable, isDeliveryMode, mySessionId, customerUid]);
 
   // Subscribe to payment when waiting for verification
   useEffect(() => {
@@ -279,6 +306,21 @@ export default function CustomerMenu() {
     // Double-tap guard: a second tap while the first order is still being
     // sent is ignored, so the order can never be booked twice.
     if (placingOrder) return;
+    // Token system: make sure the anonymous identity exists before the
+    // order is written — the locked rules reject an order with no owner.
+    setOrderError("");
+    let uid = customerUid;
+    if (!uid) {
+      try {
+        uid = await ensureCustomerAuth();
+        setCustomerUid(uid);
+      } catch (e) {
+        setOrderError(e?.code === "auth/operation-not-allowed"
+          ? "Ordering is being set up — please order at the counter for now."
+          : "Could not start your session — please try again or order at the counter.");
+        return;
+      }
+    }
     // Delivery: name/phone/address are required; the fee is flat (free
     // above the restaurant's threshold) and added after tax.
     let deliveryFeeForOrder = 0;
@@ -336,6 +378,10 @@ export default function CustomerMenu() {
       setOrderPlaced(true);
       setView("orders");
       setTimeout(() => setOrderPlaced(false), 4000);
+    } catch (e) {
+      // Ordering failed (e.g. rules not published yet, or the session was
+      // lost) — say so plainly instead of failing silently.
+      setOrderError(e?.message || "Could not place the order — please try again or order at the counter.");
     } finally {
       setPlacingOrder(false);
     }
@@ -357,6 +403,18 @@ export default function CustomerMenu() {
 
   async function handleSubmitPayment() {
     setPaymentError("");
+    // Token system: the payment record is stamped with the anonymous UID
+    // and the locked rules reject it without one.
+    if (!customerUid) {
+      try {
+        setCustomerUid(await ensureCustomerAuth());
+      } catch (e) {
+        setPaymentError(e?.code === "auth/operation-not-allowed"
+          ? "Ordering is being set up — please pay at the counter for now."
+          : "Could not start your session — please try again or pay at the counter.");
+        return;
+      }
+    }
     if (!proofFile) {
       setPaymentError("Please upload your payment screenshot to proceed.");
       return;
@@ -672,6 +730,12 @@ export default function CustomerMenu() {
       {orderPlaced && (
         <div className="order-success-banner">
           ✅ Order {placedOrder ? `#${placedOrder.order_number ?? placedOrder.id?.slice(-6).toUpperCase()} ` : ""}placed! {isDeliveryMode ? "Your food is being prepared — the rider will bring it to your door." : "Kitchen is preparing your food."}
+        </div>
+      )}
+
+      {orderError && (
+        <div style={{ margin: "12px 16px 0", padding: "12px 14px", borderRadius: 12, background: "#FDECEA", color: "#9B1C1C", fontSize: 14, fontWeight: 600 }}>
+          {orderError}
         </div>
       )}
 

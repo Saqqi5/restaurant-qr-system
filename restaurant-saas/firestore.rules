@@ -127,6 +127,19 @@ service cloud.firestore {
         isCashCounter(restaurantId);
     }
 
+    // Token system (v4.49): who may READ an order — the restaurant's staff
+    // (all five staff roles, each scoped to their own restaurant) or the
+    // customer who placed it (their anonymous UID, stamped as customer_uid
+    // at creation). The server (waiter) reads orders too — he serves them.
+    function isOrderReader(restaurantId) {
+      return isSuperAdmin() ||
+        isGeneralAdmin(restaurantId) ||
+        isBranchManager(restaurantId) ||
+        isKitchen(restaurantId) ||
+        isCashCounter(restaurantId) ||
+        isServer(restaurantId);
+    }
+
     // ── Plan limits (Basic 10 / Standard 20 / Premium 50) ──────────────
     // A restaurant admin may lower the table count anytime, but never raise
     // it above the plan's limit. A count already above the limit (e.g. after
@@ -303,13 +316,21 @@ service cloud.firestore {
 
       // ── Orders ──────────────────────────────────────────────
       match /orders/{orderId} {
-        // Customers can create orders (unauthenticated), but only if payload is valid
-        allow create: if isValidOrderCreate();
+        // Customers create orders while signed in anonymously (the app
+        // signs them in silently — no login screen). The order must be
+        // stamped with its creator's UID (customer_uid), which the read
+        // rule above then enforces. Staff orders carry the staff UID.
+        allow create: if isValidOrderCreate()
+          && request.resource.data.get('customer_uid', '') == request.auth.uid;
 
-        // Anyone can read orders — customers track their own table's order
-        // (the app filters client-side by table_number). Demo trade-off:
-        // for a real restaurant, restrict this to staff + per-table tokens.
-        allow read: if true;
+        // Token system (v4.49): ONLY the restaurant's staff or the customer
+        // who placed the order (customer_uid == their anonymous UID) may
+        // read it. A stranger with the restaurant ID gets nothing — the
+        // old public read is gone. Customer list queries must filter
+        // customer_uid == their UID (see subscribeToTableOrders); a
+        // table-wide query is denied.
+        allow read: if isOrderReader(restaurantId)
+          || resource.data.get('customer_uid', '') == request.auth.uid;
 
         // Staff status/payment updates with constrained values.
         // The kitchen may move an order along (confirm → serve) but may
@@ -359,12 +380,12 @@ service cloud.firestore {
         // created the order (created_by, a "cust_…" id). Nothing else may
         // change: same payment state, same bill, same items, same table,
         // and no discount.
-        // Honest limit: order docs are readable by design (table tracking),
-        // so anyone who reads an order can also see its created_by — this
-        // is the same public-read trade-off the site already accepts, not a
-        // per-table token. A proper fix is per-table tokens (bigger change).
+        // The token system (v4.49) closes the old hole here too: only the
+        // anonymous UID that placed the order may cancel it — reading an
+        // order no longer proves ownership, the UID does.
         allow update: if resource.data.status == 'pending'
           && request.resource.data.status == 'cancelled'
+          && request.auth.uid == resource.data.get('customer_uid', '')
           && resource.data.created_by is string
           && resource.data.created_by.matches('^cust_.*')
           && request.resource.data.cancelled_by == resource.data.created_by
@@ -389,7 +410,9 @@ service cloud.firestore {
     // Customers create payment proof records (unauthenticated allowed)
     // Staff can read and verify payments for their restaurant
     match /payments/{paymentId} {
-      // Anyone can create a payment record (unauthenticated customers)
+      // Customers create a payment record while signed in anonymously —
+      // the record must be stamped with their UID (customer_uid), which
+      // the get rule above then enforces.
       allow create: if request.resource.data.keys().hasAll([
           'id', 'restaurantId', 'tableNumber', 'amount',
           'status', 'createdAt'
@@ -398,17 +421,18 @@ service cloud.firestore {
         && request.resource.data.amount is number
         && request.resource.data.amount >= 0
         && request.resource.data.tableNumber is int
-        && request.resource.data.tableNumber >= 0; // 0 = home delivery payment
+        && request.resource.data.tableNumber >= 0 // 0 = home delivery payment
+        && request.resource.data.get('customer_uid', '') == request.auth.uid;
 
-      // Single payment docs are readable by anyone who knows the ID —
-      // the customer who just uploaded the proof watches THIS doc live
-      // (subscribeToPayment) for the verified tick. The ID is a random
-      // Firestore auto-ID (unguessable), and there is no public listing:
-      // the list below stays staff-only, so nobody can enumerate proofs.
-      // Authenticated staff can read payments (isOwnRestaurant covers a
-      // multi-branch owner's / manager's restaurant_ids list, not just
-      // their first branch).
-      allow get: if true;
+      // Token system (v4.49): a payment doc is readable ONLY by the
+      // restaurant's staff or the customer who paid (customer_uid ==
+      // their anonymous UID). The customer who just uploaded the proof
+      // watches THIS doc live (subscribeToPayment) for the verified tick.
+      // There is no public listing: the list below stays staff-only, so
+      // nobody can enumerate proofs.
+      allow get: if isSuperAdmin()
+        || (isPaymentStaff() && isOwnRestaurant(resource.data.restaurantId))
+        || resource.data.get('customer_uid', '') == request.auth.uid;
       allow list: if isAuthenticated() && (
         isSuperAdmin() ||
         (isPaymentStaff() && isOwnRestaurant(resource.data.restaurantId))
