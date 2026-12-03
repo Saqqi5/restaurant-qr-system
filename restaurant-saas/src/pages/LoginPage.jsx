@@ -42,7 +42,15 @@ export default function LoginPage() {
       // Tell Android the credentials are good — show the Google
       // "Save password?" prompt. Never blocks the login itself.
       try { await Autofill?.commit(); } catch (e) { /* autofill unavailable */ }
-      const redirect = location.state?.from?.pathname || ROLE_REDIRECTS[profile?.role] || "/";
+      // Land on this role's own dashboard. A saved "from" page is honoured
+      // ONLY inside the user's own area (e.g. /admin/super/orders for the
+      // super admin) — a "from" pointing at another role's dashboard (left
+      // over from the previous login, e.g. /admin/server) used to win and,
+      // with the super-admin bypass in ProtectedRoute, open that staff
+      // dashboard for the super admin instead of /admin/super.
+      const home = ROLE_REDIRECTS[profile?.role] || "/";
+      const fromPath = location.state?.from?.pathname;
+      const redirect = fromPath && (fromPath === home || fromPath.startsWith(home + "/")) ? fromPath : home;
       navigate(redirect, { replace: true });
     } catch (err) {
       // login() throws a plain message for an expired trial (thrown only
