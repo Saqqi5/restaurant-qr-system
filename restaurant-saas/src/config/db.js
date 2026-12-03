@@ -157,11 +157,9 @@ export function subscribeToWaiterCalls(restaurantId, callback, filters = {}) {
     query(waiterCallsCol(restaurantId), orderBy("created_at", "desc"), limit(50)),
     (snap) => {
       let items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      // Demo isolation (see useDemoScope): a demo login hears ONLY its
-      // own browser's waiter calls. Calls already carry session_id.
-      if (filters.demoSessionId) {
-        items = items.filter(c => c.session_id === filters.demoSessionId);
-      }
+// Staff see EVERY item for their restaurant, on any login or browser
+      // (his 2026-12-03 order): a customer orders from their own phone, so
+      // scoping staff views to one browser would hide real orders from staff.
       callback(items);
     }
   );
@@ -196,11 +194,9 @@ export function subscribeToReviews(restaurantId, callback, filters = {}) {
     query(reviewsCol(restaurantId), orderBy("created_at", "desc"), limit(100)),
     (snap) => {
       let items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      // Demo isolation (see useDemoScope): a demo login sees ONLY its
-      // own browser's reviews. Reviews already carry session_id.
-      if (filters.demoSessionId) {
-        items = items.filter(r => r.session_id === filters.demoSessionId);
-      }
+// Staff see EVERY item for their restaurant, on any login or browser
+      // (his 2026-12-03 order): a customer orders from their own phone, so
+      // scoping staff views to one browser would hide real orders from staff.
       callback(items);
     }
   );
@@ -214,9 +210,7 @@ export function subscribeToMultiReviews(restaurantIds, callback, filters = {}) {
   const emit = () => {
     let items = [...byBranch.values()].flat()
       .sort((a, b) => (b.created_at?.seconds ?? 0) - (a.created_at?.seconds ?? 0));
-    if (filters.demoSessionId) {
-      items = items.filter(r => r.session_id === filters.demoSessionId);
-    }
+
     callback(items);
   };
   const unsubs = ids.map((rid) =>
@@ -739,12 +733,9 @@ export function subscribeToOrders(restaurantId, callback, filters = {}) {
     if (filters.status) {
       items = items.filter(o => filters.status.includes(o.status));
     }
-    // Demo isolation (see useDemoScope): a demo login sees ONLY its own
-    // browser's orders. Customer orders match on created_by (the session
-    // id); staff orders match on the demo_session stamp.
-    if (filters.demoSessionId) {
-      items = items.filter(o => o.demo_session === filters.demoSessionId || o.created_by === filters.demoSessionId);
-    }
+// Staff see EVERY item for their restaurant, on any login or browser
+      // (his 2026-12-03 order): a customer orders from their own phone, so
+      // scoping staff views to one browser would hide real orders from staff.
     items.sort((a, b) => {
       const ta = a.created_at?.seconds ?? 0;
       const tb = b.created_at?.seconds ?? 0;
@@ -878,11 +869,9 @@ export function subscribeToRestaurantPayments(restaurantId, callback, filters = 
     query(paymentsCol(), where("restaurantId", "==", restaurantId)),
     (snap) => {
       let items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      // Demo isolation (see useDemoScope): a demo login sees ONLY its
-      // own browser's payment proofs.
-      if (filters.demoSessionId) {
-        items = items.filter(p => p.demo_session === filters.demoSessionId);
-      }
+// Staff see EVERY item for their restaurant, on any login or browser
+      // (his 2026-12-03 order): a customer orders from their own phone, so
+      // scoping staff views to one browser would hide real orders from staff.
       items.sort((a, b) => (b.createdAt?.seconds ?? 0) - (a.createdAt?.seconds ?? 0));
       callback(items);
     }
@@ -1120,9 +1109,7 @@ export function subscribeToMultiOrders(restaurantIds, callback, filters = {}) {
   const emit = () => {
     let items = [...byBranch.values()].flat()
       .sort((a, b) => (b.created_at?.seconds ?? 0) - (a.created_at?.seconds ?? 0));
-    if (filters.demoSessionId) {
-      items = items.filter(o => o.demo_session === filters.demoSessionId || o.created_by === filters.demoSessionId);
-    }
+
     callback(items);
   };
   const unsubs = ids.map((rid) =>
@@ -1143,9 +1130,7 @@ export function subscribeToMultiPayments(restaurantIds, callback, filters = {}) 
   const emit = () => {
     let items = [...byBranch.values()].flat()
       .sort((a, b) => (b.createdAt?.seconds ?? 0) - (a.createdAt?.seconds ?? 0));
-    if (filters.demoSessionId) {
-      items = items.filter(p => p.demo_session === filters.demoSessionId);
-    }
+
     callback(items);
   };
   const unsubs = ids.map((rid) =>

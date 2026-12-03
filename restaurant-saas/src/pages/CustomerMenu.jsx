@@ -94,16 +94,20 @@ export default function CustomerMenu() {
   // Call Waiter — one tap summons staff to this table; the button shows
   // "Waiter is on the way" until staff acknowledge it.
   const [waiterCalled, setWaiterCalled] = useState(false);
+  const [waiterCallError, setWaiterCallError] = useState(false);
   const [callingWaiter, setCallingWaiter] = useState(false);
 
   async function handleCallWaiter() {
     if (!effectiveTable || callingWaiter || waiterCalled) return;
     setCallingWaiter(true);
+    setWaiterCallError(false);
     try {
       await callWaiter(restaurantId, effectiveTable, mySessionId);
       setWaiterCalled(true);
     } catch (e) {
-      // A failed call is silent — the customer can tap again.
+      // A failed call must SHOW — silently swallowing it left the customer
+      // thinking staff were coming while nobody was notified (2026-12-03).
+      setWaiterCallError(true);
     }
     setCallingWaiter(false);
   }
@@ -773,6 +777,7 @@ export default function CustomerMenu() {
 
       {/* Call Waiter — dine-in only, one tap summons staff to this table */}
       {!isDeliveryMode && effectiveTable && (
+        <>
         <button
           className="cart-fab"
           onClick={handleCallWaiter}
@@ -795,6 +800,26 @@ export default function CustomerMenu() {
             {waiterCalled ? "Waiter is on the way ✓" : callingWaiter ? "Calling…" : "Call Waiter"}
           </span>
         </button>
+        {waiterCallError && (
+          <div
+            style={{
+              position: "fixed",
+              right: 16,
+              bottom: cartCount > 0 ? 160 : 88,
+              zIndex: 60,
+              background: "#fff",
+              color: "#E74C3C",
+              fontSize: 13,
+              fontWeight: 700,
+              padding: "8px 12px",
+              borderRadius: 10,
+              boxShadow: "0 4px 16px rgba(0,0,0,0.18)",
+            }}
+          >
+            Couldn&apos;t reach the waiter — tap to try again.
+          </div>
+        )}
+      </>
       )}
 
       <CartDrawer
