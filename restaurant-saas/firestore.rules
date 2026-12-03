@@ -537,8 +537,16 @@ service cloud.firestore {
 
     // ── Platform Settings ───────────────────────────────────────
     match /platform_settings/{docId} {
-      // Anyone can read the plan limits (the apps need them for the UI)
-      allow read: if true;
+      // ONLY the super admin and a restaurant's admin / branch manager
+      // may read this doc: it holds the platform's own payment accounts
+      // (SadaPay / NayaPay / EasyPaisa / JazzCash / bank) that owners pay
+      // into when they buy a plan, plus the plan limits. It used to be
+      // public (allow read: if true) — anyone on the internet could read
+      // the platform's account numbers. Kitchen / cashier / server and
+      // customers never need it: the only readers in the app are the
+      // super admin's Platform Settings page and the restaurant admin's
+      // Settings → Upgrade Plan screen (his 2026-12-03 privacy order).
+      allow read: if isAuthenticated() && (isSuperAdmin() || getUserData().role in ['general_admin', 'branch_manager']);
       // Only the super admin can change them
       allow write: if isSuperAdmin();
     }
