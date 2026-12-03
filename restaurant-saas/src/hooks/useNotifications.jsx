@@ -139,10 +139,9 @@ export function useNotifications(target, enabled = true, options = {}) {
   }, [dismiss]);
 
   useEffect(() => {
-    // Demo isolation (see useDemoScope): options.demoSessionId ===
-    // undefined means the caller's auth is still loading — do NOT
-    // subscribe yet, or the first snapshot would ping for other
-    // visitors' orders. null = full access; a string scopes the feed.
+    // options.demoSessionId === undefined means the caller's auth is
+    // still loading — do NOT subscribe yet. null = full access: staff
+    // always see everything (no per-browser filter since v4.47).
     if (!ids.length || !enabled || options.demoSessionId === undefined) return;
 
     const handleOrders = (orders, rid) => {

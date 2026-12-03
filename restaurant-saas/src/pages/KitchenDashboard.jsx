@@ -38,7 +38,7 @@ function nextStatusFor(order) {
 
 export default function KitchenDashboard() {
   const { userProfile, restaurantId, logout } = useAuth();
-  // Demo isolation: a demo login sees only its own browser's orders.
+  // Staff see every order for their restaurant.
   // undefined while auth loads — the subscription below waits for it.
   const demoScope = useDemoScope();
   const [orders, setOrders] = useState([]);

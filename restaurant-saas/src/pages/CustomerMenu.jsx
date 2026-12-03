@@ -115,10 +115,11 @@ export default function CustomerMenu() {
   // in that window, so a double tap can never book the order twice.
   const [placingOrder, setPlacingOrder] = useState(false);
   const [tableOrders, setTableOrders] = useState([]);
-  const [tableOrdersLoaded, setTableOrdersLoaded] = useState(false);
-  // This browser's customer identity (localStorage). The customer who
-  // places an order reserves the table until it is paid; another browser
-  // is another customer and sees the table as reserved.
+  // This browser's customer identity (localStorage). Every phone is its
+  // own space: a customer sees only their own orders (visibleTableOrders
+  // below) — never another customer's bill. There is NO table lock: anyone
+  // at the table can order from their own phone, and staff see every
+  // order for the table (his 2026-12-03 order — separate space, not a lock).
   const [mySessionId] = useState(() => getCustomerSessionId());
   // Another customer's orders at this table are NEVER shown here: a new
   // customer sitting down later the same day must not see the previous
@@ -133,27 +134,6 @@ export default function CustomerMenu() {
   // Cancelled orders drop out at once (they are never served or paid).
   const activeOrders = visibleTableOrders.filter((o) => o.payment_status === "unpaid" && o.status !== "cancelled");
 
-  // Table reservation: an unpaid order placed by ANOTHER customer (a
-  // different browser session) reserves this table until that customer
-  // pays and the order closes. Staff orders never reserve a table, and
-  // the restaurant's own staff are never blocked from their table.
-  // Demo restaurants are the exception: each visitor only ever sees
-  // their own browser's orders (see useDemoScope), so another visitor's
-  // order must not reserve the table for them — the walkthrough would
-  // block the moment two people demo Table 1 at once.
-  const isStaffOfThisRestaurant = canAccessRestaurant(restaurantId);
-  const reservationOrders = restaurant?.is_demo ? visibleTableOrders : tableOrders;
-  const isTableReserved =
-    tableOrdersLoaded &&
-    !isStaffOfThisRestaurant &&
-    reservationOrders.some(
-      (o) =>
-        o.payment_status === "unpaid" &&
-        o.status !== "cancelled" &&
-        typeof o.created_by === "string" &&
-        o.created_by.startsWith("cust_") &&
-        o.created_by !== mySessionId
-    );
   const [view, setView] = useState("menu");
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [placedOrder, setPlacedOrder] = useState(null);
@@ -234,22 +214,18 @@ export default function CustomerMenu() {
 
   useEffect(() => {
     if (!restaurantId) return;
-    setTableOrdersLoaded(false);
     let unsub;
     if (isDeliveryMode) {
       // No table: this browser's own delivery orders, by session id.
       unsub = subscribeToSessionOrders(restaurantId, mySessionId, (orders) => {
         setTableOrders(orders);
-        setTableOrdersLoaded(true);
       });
     } else if (effectiveTable) {
       unsub = subscribeToTableOrders(restaurantId, effectiveTable, (orders) => {
         setTableOrders(orders);
-        setTableOrdersLoaded(true);
       });
     } else {
       setTableOrders([]);
-      setTableOrdersLoaded(true);
     }
     return () => unsub?.();
   }, [restaurantId, effectiveTable, isDeliveryMode, mySessionId]);
@@ -315,8 +291,6 @@ export default function CustomerMenu() {
       deliveryFeeForOrder = (freeDeliveryAbove > 0 && cartBill.total >= freeDeliveryAbove) ? 0 : deliveryFee;
     } else {
       if (!effectiveTable) return;
-      // The table may have been reserved by another customer since the page loaded.
-      if (isTableReserved) return;
     }
     setPlacingOrder(true);
     try {
@@ -340,9 +314,8 @@ export default function CustomerMenu() {
           size_label: i.size_label || "",
         })),
         created_by: mySessionId,
-        // Demo isolation: on a demo restaurant stamp this browser's
-        // session, so the demo kitchen/cashier/admin only ever show
-        // this browser's orders — never another visitor's.
+        // Demo note: on a demo restaurant stamp this browser's session
+        // (metadata only — staff see every order since v4.47).
         demo_session: restaurant?.is_demo ? mySessionId : undefined,
         // Add-on: this table already has an active order, so the kitchen
         // serves this one on priority. (Delivery orders are never add-ons.)
@@ -423,8 +396,8 @@ export default function CustomerMenu() {
         tip_amount: tipForThisPayment,
         items: allItems,
         screenshotUrl,
-        // Demo isolation: on a demo restaurant stamp this browser's
-        // session, so the demo cashier only sees this browser's proofs.
+        // Demo note: on a demo restaurant stamp this browser's session
+        // (metadata only — the demo cashier sees every proof since v4.47).
         demo_session: restaurant?.is_demo ? mySessionId : undefined,
       });
 
@@ -672,22 +645,6 @@ export default function CustomerMenu() {
     }
     // Dine-in with a confirmed table, or delivery with details saved:
     // fall through to the menu below.
-  }
-
-  // Another customer has an unpaid order on this table — it stays
-  // reserved until they pay and the order closes. The live subscription
-  // clears this screen automatically the moment the table frees up.
-  if (isTableReserved) {
-    return (
-      <div className="customer-app" style={themeVars}>
-        <RestaurantHeader restaurant={restaurant} tableNumber={tableNumber} />
-        <div className="error-state">
-          <div className="error-icon">🪑</div>
-          <h2>Table {tableNumber} is reserved</h2>
-          <p>Another customer is currently ordering at this table. It will open again automatically after they pay.</p>
-        </div>
-      </div>
-    );
   }
 
   return (

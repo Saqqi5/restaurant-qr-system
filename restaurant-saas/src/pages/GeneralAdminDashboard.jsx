@@ -37,9 +37,8 @@ const ALL_TABS = ["menu", "orders", "payments", "analytics", "reviews", "staff",
 
 export default function GeneralAdminDashboard() {
   const { userProfile, restaurantId, logout, trialInfo, branches, accessibleRestaurantIds } = useAuth();
-  // Demo isolation: a demo login sees only its own browser's orders,
-  // proofs and reviews. undefined while auth loads — the subscription
-  // below waits for it.
+  // Staff see every order, proof and review for their restaurant.
+  // undefined while auth loads — the subscription below waits for it.
   const demoScope = useDemoScope();
   const TABS = ALL_TABS;
   // "all" = the combined All-branches view (one login, every branch).

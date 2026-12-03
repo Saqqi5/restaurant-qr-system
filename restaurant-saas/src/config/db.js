@@ -604,12 +604,11 @@ export async function createOrder(restaurantId, data) {
     estimated_ready: estimatedReady,
     notes: (data.notes || "").trim(),
     created_by: data.created_by || "customer",
-    // Demo isolation: on a demo restaurant this stamps the browser
-    // session that placed the order, so a demo login only ever sees
-    // its own browser's orders — never another visitor's (see
-    // useDemoScope). Staff orders (Order Taker / waiter) carry the
-    // staff uid in created_by, so they stamp this field instead.
-    // Null on real restaurants — the filter never runs there.
+    // Demo note: on a demo restaurant this stamps the browser session
+    // that placed the order (metadata only — staff views are NOT
+    // filtered by it since v4.47). Staff orders (Order Taker / waiter)
+    // carry the staff uid in created_by, so they stamp this field
+    // instead. Null on real restaurants.
     demo_session: data.demo_session || null,
     // Order type: "dine_in" (table), "delivery" (home) or "parcel"
     // (takeaway, counter). Delivery orders carry the customer + address;
@@ -806,8 +805,8 @@ export async function createPayment(data) {
     screenshotUrl: data.screenshotUrl || null,
     createdAt: serverTimestamp(),
     verifiedAt: null,
-    // Demo isolation (see useDemoScope): the browser session that paid,
-    // so the demo cashier only sees its own browser's proofs.
+    // Demo note: the browser session that paid (metadata only — the
+    // demo cashier sees every proof since v4.47).
     demo_session: data.demo_session || null,
   };
   await setDoc(ref, payment);

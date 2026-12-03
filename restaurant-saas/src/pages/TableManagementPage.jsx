@@ -20,8 +20,7 @@ const TABLE_STATUS = {
 
 export default function TableManagementPage() {
   const { userProfile, restaurantId, logout } = useAuth();
-  // Demo isolation: a demo login sees only its own browser's orders,
-  // so another visitor's order never marks a table occupied for them.
+  // Staff see every order for their restaurant.
   // undefined while auth loads — the subscription below waits for it.
   const demoScope = useDemoScope();
   const [restaurant, setRestaurant] = useState(null);

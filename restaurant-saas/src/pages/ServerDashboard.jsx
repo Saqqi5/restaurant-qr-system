@@ -16,9 +16,8 @@ import { useNotifications, ToastContainer } from "../hooks/useNotifications";
 
 export default function ServerDashboard() {
   const { userProfile, restaurantId, logout } = useAuth();
-  // Demo isolation: a demo login sees only its own browser's orders,
-  // proofs and waiter calls. undefined while auth loads — the
-  // subscription below waits for it.
+  // Staff see every order, proof and waiter call for their restaurant.
+  // undefined while auth loads — the subscription below waits for it.
   const demoScope = useDemoScope();
   const currency = useRestaurantCurrency(restaurantId);
   const [menuItems, setMenuItems] = useState([]);
@@ -120,9 +119,8 @@ export default function ServerDashboard() {
       notes,
       created_by: userProfile?.id || "server",
       is_addon: isAddon,
-      // Demo isolation: on a demo restaurant stamp this browser's
-      // session, so the order stays visible to the waiter who placed
-      // it — and to nobody else's demo login.
+      // Demo note: on a demo restaurant stamp this browser's session
+      // (metadata only — staff see every order since v4.47).
       demo_session: isDemo ? getCustomerSessionId() : undefined,
     });
     setCart([]);

@@ -15,9 +15,10 @@ import QrCode from "../components/QrCode";
 // password to type. The demo logins stay listed underneath for anyone
 // who prefers to sign in by hand.
 //
-// Private to your browser: a demo login only ever sees its own browser's
-// orders, proofs, calls and reviews (see useDemoScope) — two visitors
-// demoing at the same time never see each other's data. The "Reset demo"
+// Separate space per visitor: every phone/browser is its own space — a
+// customer sees only their own orders (see CustomerMenu), while staff see
+// every order for the restaurant on any login (his 2026-12-03 order — no
+// table lock, no per-browser staff filter). The "Reset demo"
 // button clears a demo restaurant's orders (5-minute cooldown); the
 // menu is restored to the default dishes. Demo accounts are flagged
 // is_demo_user: they never appear in staff lists and can never remove
@@ -77,6 +78,14 @@ export default function DemoPage() {
   async function openAs(role) {
     const target = selected.logins.find((l) => l.role === role);
     if (!target) return;
+    // Never hijack a real staff login: if someone is signed in with a
+    // real (non-demo) account, opening a demo dashboard must NOT sign
+    // them out and into a demo account — one login must never open
+    // another (his 2026-12-03 order).
+    if (userProfile && !userProfile.is_demo_user) {
+      setAutoError(`You're signed in as ${userProfile.email} — sign out first to try the demo, or open it in another browser.`);
+      return;
+    }
     setAutoError("");
     setBusyStep(target.role);
     try {

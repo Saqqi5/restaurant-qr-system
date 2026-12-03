@@ -20,9 +20,8 @@ import { useNotifications, ToastContainer } from "../hooks/useNotifications";
 
 export default function CashCounterDashboard() {
   const { userProfile, restaurantId, logout } = useAuth();
-  // Demo isolation: a demo login sees only its own browser's orders
-  // and payment proofs. undefined while auth loads — the subscription
-  // below waits for it.
+  // Staff see every order and payment proof for their restaurant.
+  // undefined while auth loads — the subscription below waits for it.
   const demoScope = useDemoScope();
   const currency = useRestaurantCurrency(restaurantId);
   const [orders, setOrders] = useState([]);

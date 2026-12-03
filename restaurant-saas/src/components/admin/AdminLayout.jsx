@@ -22,8 +22,8 @@ export default function AdminLayout({ children, title, subtitle, onLogout, userP
   // combined All-branches view (branch manager only).
   const { restaurantId, branches, activeRestaurantId, setActiveRestaurantId, isMultiBranch } = useAuth();
   const isSuperAdmin = userProfile?.role === "super_admin";
-  // Demo isolation: the pending-proofs bell counts only this demo
-  // login's own browser's proofs. undefined while auth loads.
+  // The pending-proofs bell counts every proof for the restaurant.
+  // undefined while auth loads.
   const demoScope = useDemoScope();
 
   useEffect(() => {

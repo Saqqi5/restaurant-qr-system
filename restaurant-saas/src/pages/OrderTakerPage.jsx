@@ -28,7 +28,7 @@ import { formatPrice } from "../utils/currency";
 // upgrade (admin) or "contact your administrator".
 export default function OrderTakerPage() {
   const { userProfile, restaurantId, logout } = useAuth();
-  // Demo isolation: a demo login sees only its own browser's orders.
+  // Staff see every order for their restaurant.
   // undefined while auth loads — the subscription below waits for it.
   const demoScope = useDemoScope();
   const navigate = useNavigate();
@@ -151,9 +151,8 @@ export default function OrderTakerPage() {
         notes: note,
         created_by: userProfile?.id || "staff",
         is_addon: isAddon,
-        // Demo isolation: on a demo restaurant stamp this browser's
-        // session, so the order stays visible to the staff login that
-        // placed it — and to nobody else's demo login.
+        // Demo note: on a demo restaurant stamp this browser's session
+        // (metadata only — staff see every order since v4.47).
         demo_session: restaurant?.is_demo ? getCustomerSessionId() : undefined,
       });
       // Open the slip for the new order (print it for the customer if needed).
