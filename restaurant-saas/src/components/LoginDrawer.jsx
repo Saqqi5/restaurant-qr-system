@@ -15,7 +15,7 @@ import { WhatsAppIcon, TelegramIcon } from "./BrandIcons";
 //   • About → the About text + version, right here in the drawer.
 const WHATSAPP_URL = "https://wa.me/92317809485";
 const TELEGRAM_URL = "https://t.me/Saqlyndigital";
-const PORTFOLIO_URL = "https://saqlyn.com/";
+const PORTFOLIO_URL = "https://portfolio.saqlyn.com/";
 
 async function openExternal(url) {
   try {

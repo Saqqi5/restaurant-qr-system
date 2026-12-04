@@ -4,7 +4,7 @@ import { Browser } from "@capacitor/browser";
 import { scrollToSection } from "../utils/scrollToSection";
 
 const TELEGRAM = "https://t.me/Saqlyndigital";
-const PORTFOLIO_URL = "https://saqlyn.com/";
+const PORTFOLIO_URL = "https://portfolio.saqlyn.com/";
 export const APP_VERSION = "4.49";
 
 /* Drawer: ONLY the items NOT already in the bottom tab bar.
