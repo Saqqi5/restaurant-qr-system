@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import SiteDrawer from "../components/SiteDrawer";
+import SiteFooter from "../components/SiteFooter";
 import { getAppBaseUrl } from "../config/tenantResolver";
 import { useAuth } from "../contexts/AuthContext";
 import { resetDemoForVisitor } from "../config/db";
@@ -281,18 +282,7 @@ export default function DemoPage() {
         </div>
       </div>
 
-      <footer className="landing-footer">
-        <div className="footer-inner">
-          <div>
-            <div className="footer-brand">SAQLYN</div>
-            <div className="footer-copy">© {new Date().getFullYear()} Saqlyn. All rights reserved.</div>
-          </div>
-          <div className="footer-links">
-            <Link to="/" className="footer-link">Homepage</Link>
-            <a href={TELEGRAM} target="_blank" rel="noreferrer" className="footer-link">💬 Telegram</a>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

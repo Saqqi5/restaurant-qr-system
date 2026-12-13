@@ -13,6 +13,7 @@ import { createSignupRequest } from "../config/db";
 import PlanPrice from "../components/PlanPrice";
 import PlanFeatures, { PlanLimitsLine, SharedFeaturesStrip } from "../components/PlanFeatures";
 import SiteDrawer from "../components/SiteDrawer";
+import SiteFooter from "../components/SiteFooter";
 
 // Sales go through this page now — the hero "Get Started" button lands
 // here instead of bouncing straight to Telegram (t.me often just sits on
@@ -372,18 +373,7 @@ export default function GetStarted() {
         )}
       </div>
 
-      <footer className="landing-footer">
-        <div className="footer-inner">
-          <div>
-            <div className="footer-brand">SAQLYN</div>
-            <div className="footer-copy">© {new Date().getFullYear()} Saqlyn. All rights reserved.</div>
-          </div>
-          <div className="footer-links">
-            <Link to="/" className="footer-link">Homepage</Link>
-            <a href={TELEGRAM} target="_blank" rel="noreferrer" className="footer-link">💬 Telegram</a>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import PlanPrice from "../components/PlanPrice";
 import PlanFeatures, { PlanLimitsLine, SharedFeaturesStrip } from "../components/PlanFeatures";
 import RestaurantLogo from "../components/customer/RestaurantLogo";
 import SiteDrawer from "../components/SiteDrawer";
+import SiteFooter from "../components/SiteFooter";
 import GradientText from "../components/react-bits/GradientText/GradientText";
 import SplitText from "../components/react-bits/SplitText/SplitText";
 import FadeContent from "../components/react-bits/FadeContent/FadeContent";
@@ -21,7 +22,6 @@ const HeroThree = lazy(() => import("../components/landing/HeroThree"));
 // and the administrator creates the restaurant (incl. the 7-day trial).
 // New prospects start on the /get-started page instead: they pick a plan
 // and leave their details, and the request lands in `signup_requests`.
-const TELEGRAM = "https://t.me/Saqlyndigital";
 
 export default function LandingPage() {
   const [demos, setDemos] = useState({});
@@ -300,23 +300,7 @@ export default function LandingPage() {
       </FadeContent>
 
       {/* Footer */}
-      <footer className="landing-footer">
-        <div className="footer-inner">
-          <div>
-            <div className="footer-brand">SAQLYN</div>
-            <div className="footer-copy">© {new Date().getFullYear()} Saqlyn. All rights reserved.</div>
-            <div className="footer-copy">
-              Built by <a href="https://portfolio.saqlyn.com" target="_blank" rel="noreferrer" className="footer-link">Saqlain Mushtaq</a>
-            </div>
-          </div>
-          <div className="footer-links">
-            <a href="#features" className="footer-link" onClick={() => scrollToSection("features")}>Features</a>
-            <a href="#pricing" className="footer-link" onClick={() => scrollToSection("pricing")}>Pricing</a>
-            <a href={TELEGRAM} target="_blank" rel="noreferrer" className="footer-link">💬 Telegram</a>
-            <Link to="/login" className="footer-link">Staff Login</Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
