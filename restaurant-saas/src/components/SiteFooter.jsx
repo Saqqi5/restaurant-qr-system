@@ -57,7 +57,9 @@ export default function SiteFooter() {
               <span className="site-footer-label-bar" />
               Support
             </div>
+            <a href="https://wa.me/92317809485" target="_blank" rel="noreferrer" className="site-footer-link">WhatsApp: +92 317 8094845</a>
             <a href={TELEGRAM} target="_blank" rel="noreferrer" className="site-footer-link">💬 Telegram</a>
+            <a href="mailto:contact@saqlyn.com" className="site-footer-link">contact@saqlyn.com</a>
             <Link to="/login" className="site-footer-link">Staff Login</Link>
           </div>
         </div>

@@ -6,13 +6,19 @@ import { WhatsAppIcon, TelegramIcon } from "../components/BrandIcons";
 
 // Contact page — opened from the menu's Contact item (and from anywhere
 // else that links here). One place with every way to reach Saqlain:
-// WhatsApp (his business number), Telegram, and the Saqlyn portfolio.
+// WhatsApp (his business number, shown on the card — his 2026-12-13
+// order), Telegram, email, and the Saqlyn portfolio.
 const WHATSAPP_NUMBER = "92317809485"; // 0317 8094845
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}`;
 const TELEGRAM_URL = "https://t.me/Saqlyndigital";
+const EMAIL = "contact@saqlyn.com";
 const PORTFOLIO_URL = "https://portfolio.saqlyn.com/";
 
 async function openExternal(url) {
+  if (url.startsWith("mailto:")) {
+    window.location.href = url;
+    return;
+  }
   try {
     await Browser.open({ url });
   } catch (e) {
@@ -24,9 +30,7 @@ const CONTACTS = [
   {
     icon: <WhatsAppIcon size={28} />,
     title: "WhatsApp",
-    // No number shown on the card (his order) — the link still opens
-    // WhatsApp with the number in the URL, it is just not displayed.
-    detail: "",
+    detail: "+92 317 8094845",
     text: "Fastest reply — message us about a plan, a demo, or support.",
     url: WHATSAPP_URL,
     primary: true,
@@ -37,6 +41,14 @@ const CONTACTS = [
     detail: "@SAQLYNDIGITAL",
     text: "Message us on Telegram for sales and support.",
     url: TELEGRAM_URL,
+    primary: false,
+  },
+  {
+    icon: "✉️",
+    title: "Email",
+    detail: EMAIL,
+    text: "Prefer email? Write to us about a plan, a demo, or support.",
+    url: `mailto:${EMAIL}`,
     primary: false,
   },
   {
@@ -73,8 +85,8 @@ export default function ContactPage() {
         <h1 className="section-title">Talk to us</h1>
         <p className="gs-sub">
           Questions about a plan, a demo, or support for your restaurant?
-          Reach us on WhatsApp or Telegram — or see our other work on the
-          Saqlyn portfolio.
+          Reach us on WhatsApp, Telegram or email — or see our other work
+          on the Saqlyn portfolio.
         </p>
 
         <div className="contact-list">
