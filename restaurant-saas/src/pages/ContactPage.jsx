@@ -6,10 +6,12 @@ import { WhatsAppIcon, TelegramIcon } from "../components/BrandIcons";
 
 // Contact page — opened from the menu's Contact item (and from anywhere
 // else that links here). One place with every way to reach Saqlain:
-// WhatsApp (his business number, shown on the card — his 2026-12-13
-// order), Telegram, email, and the Saqlyn portfolio.
+// WhatsApp (icon + pre-written query, number never displayed — his
+// 2026-12-13 order), Telegram, email, and the Saqlyn portfolio.
 const WHATSAPP_NUMBER = "92317809485"; // 0317 8094845
-const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}`;
+const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+  "Hi! I have a query about the SAQLYN QR Restaurant Management System. Please share the details."
+)}`;
 const TELEGRAM_URL = "https://t.me/Saqlyndigital";
 const EMAIL = "contact@saqlyn.com";
 const PORTFOLIO_URL = "https://portfolio.saqlyn.com/";
@@ -30,7 +32,9 @@ const CONTACTS = [
   {
     icon: <WhatsAppIcon size={28} />,
     title: "WhatsApp",
-    detail: "+92 317 8094845",
+    // No number shown (his order) — tapping opens WhatsApp with a
+    // pre-written query about the QR restaurant management system.
+    detail: "",
     text: "Fastest reply — message us about a plan, a demo, or support.",
     url: WHATSAPP_URL,
     primary: true,

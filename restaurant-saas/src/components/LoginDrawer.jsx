@@ -13,7 +13,10 @@ import { WhatsAppIcon, TelegramIcon } from "./BrandIcons";
 //     /get-started flow with that plan preselected (?plan=...).
 //   • Contact → WhatsApp / Telegram / portfolio, opened externally.
 //   • About → the About text + version, right here in the drawer.
-const WHATSAPP_URL = "https://wa.me/92317809485";
+// WhatsApp opens with a pre-written query; the number is never displayed.
+const WHATSAPP_URL = `https://wa.me/92317809485?text=${encodeURIComponent(
+  "Hi! I have a query about the SAQLYN QR Restaurant Management System. Please share the details."
+)}`;
 const TELEGRAM_URL = "https://t.me/Saqlyndigital";
 const PORTFOLIO_URL = "https://portfolio.saqlyn.com/";
 
@@ -26,7 +29,7 @@ async function openExternal(url) {
 }
 
 const CONTACT_ROWS = [
-  { label: "WhatsApp", icon: <WhatsAppIcon size={24} />, detail: "+92 317 8094845", url: WHATSAPP_URL },
+  { label: "WhatsApp", icon: <WhatsAppIcon size={24} />, detail: "Message us your query", url: WHATSAPP_URL },
   { label: "Telegram", icon: <TelegramIcon size={24} />, detail: "@SAQLYNDIGITAL", url: TELEGRAM_URL },
   { label: "Saqlyn Digital Services", icon: "🌐", detail: "Our portfolio website", url: PORTFOLIO_URL },
 ];

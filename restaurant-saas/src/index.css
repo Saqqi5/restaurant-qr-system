@@ -549,6 +549,7 @@ a { color: var(--color-primary); text-decoration: none; }
 .site-footer-label-bar { width: 26px; height: 3px; border-radius: 2px; background: var(--color-primary); }
 .site-footer-link { font-size: 14px; color: var(--color-muted); transition: color var(--transition); }
 .site-footer-link:hover { color: var(--color-primary); }
+.site-footer-link-icon { display: inline-flex; align-items: center; gap: 8px; }
 .site-footer-wordmark {
   font-family: var(--font); font-weight: 800; text-align: center;
   font-size: clamp(64px, 18.5vw, 240px); line-height: 1; letter-spacing: -0.02em;

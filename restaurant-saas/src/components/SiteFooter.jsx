@@ -1,7 +1,13 @@
 import { Link } from "react-router-dom";
 import { scrollToSection } from "../utils/scrollToSection";
+import { WhatsAppIcon, TelegramIcon } from "./BrandIcons";
 
 const TELEGRAM = "https://t.me/Saqlyndigital";
+// WhatsApp opens with a pre-written query about the QR system; the
+// number itself is never displayed (his 2026-12-13 order).
+const WHATSAPP = `https://wa.me/92317809485?text=${encodeURIComponent(
+  "Hi! I have a query about the SAQLYN QR Restaurant Management System. Please share the details."
+)}`;
 
 // Shared premium footer for the public pages (landing, get-started, demo).
 // Design reference (2026-12-13, footer.design): Lantern's CTA merged into
@@ -57,8 +63,12 @@ export default function SiteFooter() {
               <span className="site-footer-label-bar" />
               Support
             </div>
-            <a href="https://wa.me/92317809485" target="_blank" rel="noreferrer" className="site-footer-link">WhatsApp: +92 317 8094845</a>
-            <a href={TELEGRAM} target="_blank" rel="noreferrer" className="site-footer-link">💬 Telegram</a>
+            <a href={WHATSAPP} target="_blank" rel="noreferrer" className="site-footer-link site-footer-link-icon">
+              <WhatsAppIcon size={17} /> WhatsApp
+            </a>
+            <a href={TELEGRAM} target="_blank" rel="noreferrer" className="site-footer-link site-footer-link-icon">
+              <TelegramIcon size={17} /> Telegram
+            </a>
             <a href="mailto:contact@saqlyn.com" className="site-footer-link">contact@saqlyn.com</a>
             <Link to="/login" className="site-footer-link">Staff Login</Link>
           </div>
