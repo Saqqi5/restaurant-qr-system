@@ -93,7 +93,8 @@ function MenuCard({ item, cart, onAdd, onRemove, currency }) {
           ) : (
             <div className="qty-control">
               <button onClick={() => onRemove(cartKey)}>−</button>
-              <span>{qty}</span>
+              {/* key={qty} remounts the digit so the roll animation replays */}
+              <span key={qty} className="qty-value">{qty}</span>
               <button onClick={() => onAdd(item, selectedSize)}>+</button>
             </div>
           )}

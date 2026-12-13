@@ -789,7 +789,8 @@ export default function CustomerMenu() {
       {cartCount > 0 && (
         <button className="cart-fab" onClick={() => setCartOpen(true)}>
           <span className="cart-fab-icon">🛒</span>
-          <span className="cart-fab-count">{cartCount}</span>
+          {/* key={cartCount} remounts the badge so the pop replays on change */}
+          <span key={cartCount} className="cart-fab-count">{cartCount}</span>
           <span className="cart-fab-total">
             {formatPrice(calculateBill(cart, Number(restaurant?.tax_rate) || 0, effDiscount.rate, effDiscount.amount).total + cartDeliveryFee, currency)}
           </span>

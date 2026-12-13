@@ -38,6 +38,7 @@ export default function SiteFooter() {
               Product
             </div>
             <Link to="/#features" className="site-footer-link" onClick={() => scrollToSection("features")}>Features</Link>
+            <Link to="/#how-it-works" className="site-footer-link" onClick={() => scrollToSection("how-it-works")}>How It Works</Link>
             <Link to="/#pricing" className="site-footer-link" onClick={() => scrollToSection("pricing")}>Pricing</Link>
             <Link to="/demo" className="site-footer-link">Try Demo</Link>
             <Link to="/restaurants" className="site-footer-link">Order Online</Link>

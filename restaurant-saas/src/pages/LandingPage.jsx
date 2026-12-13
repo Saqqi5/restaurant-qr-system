@@ -231,6 +231,24 @@ export default function LandingPage() {
       </section>
       </FadeContent>
 
+      {/* How It Works — four-step sequence (motionin.design pattern, lightweight) */}
+      <FadeContent blur duration={1} once>
+      <section id="how-it-works" className="how-it-works">
+        <p className="section-label">How It Works</p>
+        <div style={{ textAlign: "center" }}><SplitText tag="h2" className="section-title" text="From scan to served in four steps" delay={30} duration={0.9} splitType="chars" /></div>
+        <div className="steps-grid">
+          {STEPS.map((s, i) => (
+            <div key={i} className="step-card">
+              <div className="step-num">{String(i + 1).padStart(2, "0")}</div>
+              <div className="feature-icon-wrap">{s.icon}</div>
+              <h3>{s.title}</h3>
+              <p>{s.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      </FadeContent>
+
       {/* Pricing */}
       <FadeContent blur duration={1} once>
       <section id="pricing" className="pricing">
@@ -328,6 +346,29 @@ const CATEGORY_EMOJI = {
   Desi: "🍛", BBQ: "🍖", Breads: "🥖", Starters: "🥗", Desserts: "🍰",
   Beverages: "🥤", Pasta: "🍝", Pizza: "🍕",
 };
+
+const STEPS = [
+  {
+    icon: "📷",
+    title: "Scan the QR",
+    desc: "The customer scans the table QR code. No app to install, no sign-up — the menu opens in seconds.",
+  },
+  {
+    icon: "🍽️",
+    title: "Browse & order",
+    desc: "Photos, prices and promos on their own phone. They add dishes and place the order right from the table.",
+  },
+  {
+    icon: "👨‍🍳",
+    title: "Kitchen gets it live",
+    desc: "The order appears instantly on the kitchen screen and at the counter, and its status flows back to the customer in real time.",
+  },
+  {
+    icon: "💳",
+    title: "Pay at the table",
+    desc: "Bill with tip and split, paid from the phone or at the counter — no waiting around for the waiter.",
+  },
+];
 
 const FEATURES = [
   {
